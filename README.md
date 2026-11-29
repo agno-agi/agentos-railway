@@ -61,14 +61,30 @@ For ongoing work, ask it to create a Project:
 
 > Propose a Project to build a customer support agent. Break it into Tasks for my review.
 
-The **Company** page keeps track of Products, Projects, Tasks, and scheduled Routines.
+The **Company** page keeps track of Goals, Projects, Tasks, and scheduled Routines.
 You can approve work, assign it, review results, and request changes there or through
-Super Agent. Products describe ongoing responsibilities; Projects and Tasks organize
+Super Agent. Goals describe ongoing responsibilities; Projects and Tasks organize
 specific work; Routines run on a schedule.
 
 This template includes a weekly maintenance Routine that reviews the platform for
 relevant Agno updates, security issues, and quality problems. It is **disabled by
 default**. Enable it from the Company page to receive proposals for review.
+
+### Upgrading from Agno 3.2
+
+This template pins the same Agno 3.3 development commit as the Fly template,
+`5a1e74131c805e79768ee79b045ee8ee8492c91e`, pending the `3.3.0` release.
+On an existing 3.2 database, call `POST /databases/all/migrate` once with an
+authorized administrator credential to migrate Company Products to Goals.
+The API can pass health checks while Company is waiting for this migration;
+Company becomes available after migration without restarting the API.
+
+Saved Routines keep their existing prompts. Update the saved maintenance Routine
+through the UI or API to replace Product references with Goal references.
+
+New users receive the `member` role, which allows reading and running agents,
+teams and workflows. Assign `platform` in user management to grant Super Agent
+access. Slack messages use the sender's own identity and permissions.
 
 ## Skills
 
