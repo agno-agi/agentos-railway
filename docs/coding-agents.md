@@ -4,11 +4,12 @@ You can give Claude Code (`claude-1`) or Codex (`codex-1`) a repository and ask 
 
 ## Run your first task
 
-This branch enables Claude Code and Codex with Docker sandboxes locally. For a hosted deployment, configure [AgentCore](agentcore.md) and the agent credentials before deploying.
+The starter ships with both agents disabled. If you enable one without a sandbox, its commands run in the API container with access to the host's files and environment. Use Docker for a local sandbox. For production, follow the [AgentCore setup](agentcore.md) before enabling an agent.
 
-1. Follow the [local setup](../README.md#or-run-it-yourself). Codex uses `OPENAI_API_KEY`. To use Claude, set `ANTHROPIC_API_KEY` in `.env`. For a subscription, see [Plan sign-in](#plan-sign-in).
-2. Run `docker compose up -d --build` from the repository root. Compose builds the API and sandbox images.
-3. In the AgentOS UI, open each agent you configured and ask it to try this:
+1. Start with the [local platform setup](../README.md#or-run-it-yourself). Codex can use the existing `OPENAI_API_KEY`. For Claude, add `ANTHROPIC_API_KEY` to `.env`. To use a subscription, follow [Plan sign-in](#plan-sign-in).
+2. In [app/main.py](../app/main.py), uncomment the import and matching factory call for each agent you want. In [app/sandbox.py](../app/sandbox.py), set `SANDBOX_ENABLED = True`.
+3. In [compose.yaml](../compose.yaml), uncomment the Docker socket mount under `agentos-api` and the entire `agno-sandbox` service. From the repository root, run `docker compose up -d --build`. Compose builds the sandbox image and gives the local API access to the Docker daemon.
+4. In the AgentOS UI, open each enabled agent and ask it to run this task:
 
    > Create a file named sandbox-check.txt containing a random word. Read the file back and tell me the word.
 
@@ -50,7 +51,3 @@ To connect a coding client to a local API, run `uvx agno connect --url http://lo
 Ask the agent directly for a quick task. For longer work, tell Super Agent, “Hand this to Codex in the background. I'll check back here.” Return to **the same conversation** for the result. You can also look up the saved run in Sessions. If an MCP client disconnects from a direct run, use `get_sessions` and `get_session_runs` to find it.
 
 The template gives each sandbox turn up to three hours. Work submitted through the durable queue has a separate one-hour execution limit by default, including background runs. A later sandbox turn can recover the last saved checkpoint.
-
-## Get a pull request to merge-ready
-
-Give Super Agent a GitHub PR URL and ask it to get the PR to merge-ready. Claude Code and Codex review it independently. The workflow triages their findings and gives Claude up to three rounds to address them in a sandbox. The report includes the reviews and any proposed patch for you to apply. [Workflow implementation](../workflows/merge_ready.py)
