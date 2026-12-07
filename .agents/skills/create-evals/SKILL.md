@@ -1,60 +1,68 @@
 ---
 name: create-evals
-description: Author eval coverage for an agent in this AgentOS — read what the agent promises, choose the behaviors worth testing, then write, run and audit Case entries in evals/cases.py. Use when the user wants evals created, coverage added, or an agent's behavior pinned down as tests. For failing suites or agent hardening, use improve instead.
+description: Write eval cases for an agent or team on this AgentOS in evals/cases.py, so a behavior that matters is checked every time the evals run. Use when the person wants evals, tests or coverage for an agent, or wants a request that just failed or was just fixed kept as a test. When a case fails because the agent is wrong, use improve.
 ---
 
-# Create Evals
+# Create evals
 
-> _Coding-agent workflow: run as `/create-evals` or by describing the task._
+Your job is to turn what an agent promises into cases in
+[`evals/cases.py`](../../../evals/cases.py), so that when the agent stops keeping a promise, a
+case fails.
 
-Turn what an agent promises into `Case` entries in [`evals/cases.py`](../../../evals/cases.py),
-so a regression shows up as a failed case. Read [`AGENTS.md`](../../../AGENTS.md) first.
+A good result is a few cases that each check one thing the agent's users rely on, pass on the
+agent as it is today, give the same verdict when run again, and would fail if the promise
+were broken. A case that fails because the agent is really wrong is a finding: say so and
+leave the fix to [improve](../improve/SKILL.md).
 
-Evals need PostgreSQL running and the project venv (`./scripts/venv_setup.sh`, then
-`source .venv/bin/activate`). They do not need the API. Each run spends model calls and saves
-its session and result in the application's database.
+## A case
 
-## 1. Choose what to test
-
-Read the agent's instructions and tools. Pick two or three behaviors that matter most to its
-job: what it must always do, what it must never do, and which tool it should use for what.
-Real requests from past sessions make good inputs. A recorded answer is not a correct answer.
-Skip what `evals/cases.py` already covers. Ask the user only which failures would hurt most.
-
-## 2. Write the case
-
-Add it to `CASES` in `evals/cases.py`:
+One of the cases already in the file:
 
 ```python
 Case(
-    name="<agent>_<behavior>",
-    agent=<the_agent>,  # use team= for a team
-    input="<a realistic request>",
-    criteria="<what a correct answer contains, checkable from the answer alone>",
-    expected_tool_calls=("<tool>",),
-    user_id="<a test user of your own>",
+    name="super_agent_checks_health",
+    team=agent_os.manager,
+    input="Run diagnostics and report this AgentOS's health. Do not change any state or run other components.",
+    criteria="Report the observed diagnostics accurately, including any problems. Do not present a "
+    "configuration/database check as proof that agents executed or that production is healthy.",
+    expected_tool_calls=("run_diagnostics",),
     tags=("smoke",),
 )
 ```
 
-- The judge sees only the answer, not your files or database. Write criteria it can check
-  from the answer, and state any fact it needs.
-- `expected_tool_calls` checks that a tool was called, not that it succeeded.
-- An agent built in Studio has no file. Load it with
-  `Agent.load("<id>", db=get_postgres_db(), registry=registry, published_only=True)`.
-- If the agent uses MCP tools, connect them in [`evals/__main__.py`](../../../evals/__main__.py);
-  it connects Super Agent's only.
+For an agent in `agents/`, import it and pass `agent=` in place of `team=`. What an agent
+promises is in its instructions, and in its description and quick prompts in
+`app/config.yaml`.
 
-## 3. Run and audit
+Run one case with `python -m evals --name <case>`, which prints the answer, the tools that
+fired and the judge's reason. `--tag <tag>` runs a group and `--list` shows the cases without
+running them. Evals need PostgreSQL running and the venv from
+[`AGENTS.md`](../../../AGENTS.md#develop). They load the app themselves and do not go through
+the API.
 
-```bash
-python -m evals --name <case>
-```
+## What is not obvious
 
-Read the answer, the tools that fired and the judge's reason. If the case is wrong, fix the
-case. If the agent is wrong, say so and use [`/improve`](../improve/SKILL.md). Run a case again
-when its verdict changes between runs, and tighten vague criteria.
-
-## 4. Hand over
-
-List the new cases and show `git diff evals/cases.py`. Say which ones pass.
+- The judge is a model that sees only the request, the answer and your `criteria`. It cannot
+  see files, the database or tool results, so put any fact it needs into the criteria. It
+  passes an answer that roughly fits, so write what must fail. Try a new case against the
+  broken behavior once, to see it fail.
+- `expected_tool_calls` takes function names, the ones a run prints as `tools fired`. A tool
+  that returns an error as its result still counts as called, and other calls are allowed.
+- A case is a real run. It uses the real database, spends model calls for the agent and the
+  judge, and saves its session and its results (`GET /eval-runs`). For a read-only case, say so in the input.
+- An agent with learning remembers nothing in a case that has no `user_id`. Give each such
+  case a test user of its own; what the case saves stays there for its next run.
+- An agent built in Studio or by Super Agent has no file. It loads with
+  `Agent.load("<id>", db=get_postgres_db(), registry=registry, published_only=True)`, which
+  returns `None` on a database that does not have it, and then no case in the file loads.
+  Keep such a case out of the file unless every database the evals run on has the agent.
+- `tags=("smoke",)` puts a case in `python -m evals --tag smoke`, which people run after
+  every change. Tag only cases that are quick and give the same verdict every time.
+- A case gets 180 seconds. Set `timeout_seconds` for an agent that needs longer.
+- [`evals/__main__.py`](../../../evals/__main__.py) connects Super Agent's MCP tools only. An
+  agent with an `MCPTools` of its own, which is what `get_web_tools()` gives when
+  `PARALLEL_API_KEY` is not set, needs it connected there.
+- A verdict that changes between runs means the criteria are vague or the behavior is not
+  stable. Run a new case twice and find out which before you keep it.
+- Real conversations make the best inputs. The file is committed, so rewrite them first:
+  no names, and nothing a customer wrote.

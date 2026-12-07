@@ -3,7 +3,7 @@
     "allow": [
       "Bash(./scripts/format.sh:*)",
       "Bash(./scripts/validate.sh:*)",
-      "Bash(./scripts/venv_setup.sh:*)",
+      "Bash(./scripts/setup_venv.sh:*)",
       "Bash(./scripts/generate_requirements.sh:*)",
       "Bash(source .venv/bin/activate:*)",
       "Bash(python -m evals:*)",

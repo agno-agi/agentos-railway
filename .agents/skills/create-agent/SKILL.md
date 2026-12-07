@@ -1,101 +1,105 @@
 ---
 name: create-agent
-description: Create and register a code-defined agent in this AgentOS from a concrete request or guided discovery, add its UI prompts, reload the development runtime, and verify a real run. Use when the user wants to build or add an agent.
+description: Add a new agent to this AgentOS as a Python file in agents/, register it and show it answering a real request on the running platform. Use when the person asks you to build, create or add an agent. To change an agent that already exists use extend-agent.
 ---
 
-# Create a New Agent
+# Create an agent
 
-> _Coding-agent workflow: run as `/create-agent` or by describing the task._
+Your job is to add one agent to this platform as a file in `agents/`, and show it doing its
+job on the running stack.
 
-Add one agent to this AgentOS as a source file in `agents/`, managed by git, registered with
-the platform and proven with a real run. Super Agent can also build agents at runtime; those
-live in the database, not the repo. Use this skill when the agent belongs in code.
+A good result is an agent that answers a real request the way the person wanted, is listed by
+`GET /agents`, and has a description in `GET /config` that tells Super Agent when to run it.
+Build from what the person asked for and say what you chose: its name, its ID, its tools. Ask
+only when the job itself is unclear or a tool needs a key that is not set.
 
-Read `AGENTS.md` first. Build from what the user asked for and state your choices (name, ID,
-tools) as you go. Ask only when the job is unclear or a tool needs a key that `.env` lacks.
+Super Agent also builds agents when asked. Those are saved in the database of the platform it
+was asked on, so one built locally does not exist in production. An agent in a file is
+reviewed in git and deployed with this repository.
 
-## 1. Write the agent
+## A small working agent
 
-Create `agents/<slug_underscore>.py`:
+`agents/meeting_notes.py`:
 
 ```python
 """
-<Title>
-=======
+Meeting Notes
+=============
 """
 
 from agno.agent import Agent
 
-from app.registry import shared_learning
 from app.settings import default_model
 from db import get_postgres_db
 
 INSTRUCTIONS = """\
-You are <DisplayName>: <the agent's job, in one line>.
+You turn raw meeting notes into the record people act on afterwards: what was decided and who
+is doing what. Say only what the notes support.
 
-How you speak:
-- <one rule per line: tone, length, what to confirm>
-
-How you <work>:
-- <one rule per line: which tool for what, what to refuse, what to hand off>\
+A decision is something the meeting settled. A proposal, or a topic that was put off, is not:
+list it under Open with what it is waiting for. An action item has an owner and a date. When
+the notes give none, say so instead of choosing one.
 """
 
-<slug_underscore> = Agent(
-    id="<slug>",
-    name="<DisplayName>",
+meeting_notes = Agent(
+    id="meeting-notes",
+    name="Meeting Notes",
     model=default_model(),
     db=get_postgres_db(),
-    learning=shared_learning,
-    tools=[...],
     instructions=INSTRUCTIONS,
-    add_datetime_to_context=True,
     add_history_to_context=True,
     num_history_runs=5,
 )
 ```
 
-- **Tools:** look them up in the Agno docs (the `agno-docs` MCP in [`.mcp.json`](../../../.mcp.json))
-  and confirm the import works in the running API. `get_web_tools()` in
-  [`app/registry.py`](../../../app/registry.py) covers web search and fetch without a key.
-- **User:** inherit the caller's identity; do not set a fixed `user_id`. Anonymous runs
-  have unowned sessions and no per-user learning.
-- **ID:** pick one no other agent uses. A code agent hides a Studio-built agent with the same ID.
-  List them with `curl -s http://localhost:8000/agents | jq -r '.[].id'`.
+- `id` is the name everything else uses: the URL `/agents/meeting-notes/runs`, the key in
+  `app/config.yaml`, and what Super Agent calls it. Pick one nothing else has:
+  `curl -s http://localhost:8000/agents | jq -r '.[].id'`. A file with the ID of an agent
+  built in Studio hides that agent.
+- `db=get_postgres_db()` saves its conversations, and the two history lines let a follow-up
+  message see the earlier turns.
+- It has no tools because it needs none. To search and read the web, import `get_web_tools`
+  from `app.registry` and pass `tools=[*get_web_tools()]`. With no key it works for light
+  use; set `PARALLEL_API_KEY` for real use, because without it the tools go through a shared
+  endpoint that rate-limits. Memory of each user, documents, notes and MCP servers are in the
+  table in [extend-agent](../extend-agent/SKILL.md). Say in the instructions what the agent
+  does when a tool fails.
 
-## 2. Register it
+## Register it
 
-- [`app/main.py`](../../../app/main.py): import the agent and add it to the existing `agents` list.
-- [`app/config.yaml`](../../../app/config.yaml): add a `manifest` entry keyed by the agent ID, with a
-  description and three quick prompts. The UI shows them, and Super Agent reads the description
-  to decide when to run the agent, so state the job it does in one line under 120 characters.
+In [`app/main.py`](../../../app/main.py), import it and add it to the `agents` list that is
+already there. Keep everything that is in the list:
 
-Python changes reload on their own. Restart the API after editing YAML:
-`docker compose restart agentos-api`.
+```python
+from agents.meeting_notes import meeting_notes
 
-## 3. Run it
-
-```bash
-mkdir -p tmp
-curl -sS -X POST http://localhost:8000/agents/<slug>/runs \
-  --form-string "message=<one of the quick prompts>" \
-  --form-string "user_id=create-agent-check" \
-  --form-string "stream=false" --output tmp/create-agent-run.json
-jq '{status, content, tools}' tmp/create-agent-run.json
+agents: list[Any] = [
+    ...,  # what is already here stays
+    meeting_notes,
+]
 ```
 
-Read the answer and the tool calls; a 200 alone is not a pass. If the run fails, read
-`docker compose logs agentos-api`, fix the cause and run it again. Then run
-`./scripts/validate.sh`.
+In [`app/config.yaml`](../../../app/config.yaml), under `manifest`, keyed by the ID:
 
-## 4. Hand over
+```yaml
+  meeting-notes:
+    description: "Turns raw meeting notes into decisions and action items."
+    quick_prompts:
+      - "What can you do with my meeting notes?"
+```
 
-Show the answer from the run, then where the agent lives:
+Super Agent reads this description to decide when to run the agent, so say what job it does.
+`GET /agents` does not show it; `GET /config` does. Quick prompts are sent exactly as written
+when someone clicks one in the UI, so each has to work with nothing added.
 
-- The AgentOS UI at `https://os.agno.com/?ref=railway-template` (refresh the Agents list).
-- `POST /agents/<slug>/runs` and the `run_agent` MCP tool.
-- Super Agent, which can now run it by name and schedule it for recurring work.
+## Show it working
 
-Say what you verified and what you did not. Next steps:
-[`/extend-agent`](../extend-agent/SKILL.md) for a specific change,
-[`/improve`](../improve/SKILL.md) to harden it, and
-[`/create-evals`](../create-evals/SKILL.md) to keep the run above as its first eval.
+[`AGENTS.md`](../../../AGENTS.md#develop) has what reloads on save, the command that sends an
+agent a request, and how to run `./scripts/validate.sh`. Send the agent a request like the
+ones it will really get, and read the answer and the tool calls. `app/main.py` imports every
+agent, so a mistake in the new file stops the whole platform: if `/health` stops answering,
+the reason is in `docker compose logs agentos-api`.
+
+Once it answers, it is in the Agents list of the [AgentOS UI](https://os.agno.com/?ref=railway-template),
+at `POST /agents/<id>/runs`, behind the `run_agent` MCP tool, and Super Agent can run it by
+name. To keep the request you tried as a test, use [create-evals](../create-evals/SKILL.md).

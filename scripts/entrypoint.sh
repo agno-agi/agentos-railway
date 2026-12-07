@@ -2,7 +2,7 @@
 
 ############################################################################
 #
-#    Agno Container Entrypoint
+#    Container Entrypoint
 #
 ############################################################################
 
@@ -33,18 +33,6 @@ if [[ "${WAIT_FOR_DB:-}" = true || "${WAIT_FOR_DB:-}" = True ]]; then
     echo ""
 fi
 
-case "${1:-}" in
-    chill)
-        echo -e "    ${DIM}Mode: chill${NC}"
-        echo -e "    ${BOLD}Container running.${NC}"
-        echo ""
-        while true; do sleep 18000; done
-        ;;
-    *)
-        # `$*` for the echo, `"$@"` for the exec — the echo wants one display string,
-        # and only "$@" keeps an argument that contains spaces a single argument.
-        echo -e "    ${DIM}> $*${NC}"
-        echo ""
-        exec "$@"
-        ;;
-esac
+echo -e "    ${DIM}> $*${NC}"
+echo ""
+exec "$@"

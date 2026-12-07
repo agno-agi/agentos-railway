@@ -2,7 +2,7 @@
 
 ############################################################################
 #
-#    Agno MCP Smoke Check
+#    MCP Smoke Check
 #
 #    Checks the handshake and required tools. Additional tools are welcome.
 #    Model calls happen only when --prompt is supplied.
@@ -45,6 +45,10 @@ done
 runner+=(agentos-api python -u)
 if [[ "${MCP_CHECK_HOST:-0}" == 1 ]]; then
     runner=(uv run --no-project --env-file .env --with-requirements requirements.txt python -u)
+fi
+# A sandbox has no Docker and no room for a second environment; its image holds the client's packages.
+if [[ -f /etc/agentos-sandbox ]]; then
+    runner=(python -u)
 fi
 
 echo ""

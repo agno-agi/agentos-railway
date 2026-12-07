@@ -1,19 +1,19 @@
 manifest:
   superagent:
-    description: "Super-agent coordinates your agents to deliver outcomes."
+    description: "Super Agent builds, runs and manages your agent platform."
     quick_prompts:
-      - "Ask me about my company and what I'm working on."
-      - "Propose one improvement to this AgentOS as a Project."
-      - "Build an agent that turns meeting notes into action items."
-  claude-engineer:
-    description: "Claude Code, running on this repository."
+      - "What needs my attention?"
+      - "Help me set my first Goal. Ask me what I want to achieve."
+      - "Build a context agent called Dot. As the team shares things over time, have Dot organize them into notes and help us connect the dots."
+  claude-1:
+    description: "Claude Code."
     quick_prompts:
-      - "How do I build a new agent?"
-      - "What's the difference between an agent and a workflow."
-      - "What does this repository do? Answer in five lines."
-  codex-engineer:
-    description: "Codex, running on this repository."
+      - "Help me understand this repository."
+      - "Find one outdated line in the README and fix it."
+      - "Review the codebase. If you find something worth improving, recommend one change. If everything looks good, say so."
+  codex-1:
+    description: "Codex."
     quick_prompts:
-      - "How do I build a new agent?"
-      - "What's the difference between an agent and a workflow."
-      - "What does this repository do? Answer in five lines."
+      - "Help me understand this repository."
+      - "Find one outdated line in the README and fix it."
+      - "Review the codebase. If you find something worth improving, recommend one change. If everything looks good, say so."

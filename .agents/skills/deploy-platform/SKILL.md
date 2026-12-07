@@ -5,14 +5,9 @@ description: Deploy this AgentOS using its own provider instructions, configure 
 
 # Deploy the Platform
 
-Read `AGENTS.md`, the README deployment section, and this repository's deploy
-configuration and scripts. Use those files to identify the provider and its exact
-commands, required CLI versions, environment file, and teardown behavior.
-Do not assume every template has deploy scripts or supports the same flags.
-For Docker or an existing Kubernetes cluster, follow the repository's Compose or
-Helm instructions.
+Follow the [production setup](../../../README.md#deploy-in-production) for Railway. Use `./scripts/railway/up.sh --workspace YOUR_WORKSPACE` for a first deployment, `./scripts/railway/redeploy.sh` for code changes and `./scripts/railway/env-sync.sh` for settings.
 
-Never print credentials or the MCP connect secret. The JWT verification key is
+Never print credentials. The JWT verification key is
 public and may be shared to complete configuration.
 
 ## 1. Prepare
@@ -27,8 +22,8 @@ public and may be shared to complete configuration.
   settings rather than assuming they read `.env` or exported shell variables.
 - Keep production authentication enabled. Do not upload `RUNTIME_ENV=dev`.
   Configure `JWT_VERIFICATION_KEY` or a `JWT_JWKS_FILE` available on the server.
-- If a sandbox is requested, configure its provider and `REPOSITORY` in
-  `app/sandbox.py` using the [sandbox setup guide](../../../docs/harnesses.md).
+- If a sandbox is requested, configure its provider and `REPOSITORIES` in
+  `app/sandbox.py` using the [sandbox setup guide](../../../docs/agentcore.md).
   AgentCore needs an existing runtime, host AWS access, and an S3 checkpoint bucket.
   Set `SANDBOX_ENABLED = True` and the repository in code; set `SANDBOX_PROVIDER=agentcore`,
   runtime ARN and checkpoint bucket/prefix in the hosted environment. Do not attach
@@ -65,7 +60,6 @@ quoted multiline `JWT_VERIFICATION_KEY` in the production settings, or configure
 Do not treat an exit code or missing-key stop as identical across providers.
 
 Ensure `AGENTOS_URL` is the public HTTPS URL used by the scheduler and MCP OAuth.
-Keep `MCP_CONNECT_SECRET` in the production settings for browser MCP connections.
 Check how this provider clears remote variables; removing a local line may not
 remove the saved value. Database credential rotation is separate from updating
 API settings. Disable a sandbox by setting `SANDBOX_ENABLED = False` in `app/sandbox.py` and
@@ -85,7 +79,4 @@ Model prompts spend calls; report exactly what ran. Coding agent HTTP runs, dele
 and Company Task completion need separate verification before claiming they work.
 
 Provide the URL, verification results, and this repository's commands for code
-updates, settings, logs, and teardown. For browser MCP, use `<AGENTOS_URL>/mcp` and
-tell the user to enter `MCP_CONNECT_SECRET` from the production settings into the
-consent page; do not print it. For coding clients, use
-`uvx agno connect --url <AGENTOS_URL>`.
+updates, settings, logs, and teardown. Connect the MCP client to `<AGENTOS_URL>/mcp`, sign in with Agno and approve the connection. Use the public origin registered in the AgentOS UI.

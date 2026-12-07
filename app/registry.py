@@ -1,6 +1,9 @@
 """
 AgentOS Registry
 ================
+
+Studio and Super Agent use the tools, models and other resources registered here to build agents, teams and workflows.
+Add here what your agents should be able to use.
 """
 
 from os import getenv
@@ -8,8 +11,8 @@ from os import getenv
 from agno.fs import FileSystem
 from agno.learn import LearningMachine, LearningMode, UserMemoryConfig, UserProfileConfig
 from agno.registry import Registry
-from agno.tools.calculator import CalculatorTools
 from agno.tools.file import FileGenerationTools
+from agno.tools.github import GithubTools
 from agno.tools.mcp import MCPTools
 from agno.tools.parallel import ParallelTools
 from agno.workflow.functions import content_to_file, csv_to_markdown_table, extract_json, extract_urls, json_to_csv
@@ -21,6 +24,7 @@ from db import create_knowledge, get_postgres_db
 def get_web_tools() -> list[ParallelTools | MCPTools]:
     if getenv("PARALLEL_API_KEY"):
         return [ParallelTools()]
+    # Without a key use Parallel's free MCP. Set PARALLEL_API_KEY for real use.
     return [
         MCPTools(
             url="https://mcp.parallel.ai/mcp",
@@ -31,27 +35,45 @@ def get_web_tools() -> list[ParallelTools | MCPTools]:
     ]
 
 
-shared_knowledge = create_knowledge(name="shared-knowledge", table_name="shared_knowledge")
+def get_github_tools() -> list[GithubTools]:
+    # With a token set, agents can read GitHub: repositories, issues and pull requests. Read only.
+    token = getenv("GH_TOKEN")
+    return [GithubTools(access_token=token, read_only=True)] if token else []
+
+
+shared_knowledge = create_knowledge(name="knowledge", table_name="shared_knowledge")
 
 shared_learning = LearningMachine(
     db=get_postgres_db(),
-    name="shared-learning",
+    name="learnings",
     user_profile=UserProfileConfig(mode=LearningMode.AGENTIC),
     user_memory=UserMemoryConfig(mode=LearningMode.AGENTIC),
 )
 
+# Shared notes for Super Agent and other agents. Shared by everyone: without user_scoped=False
+# AgentOS gives each person a notebook of their own when user isolation is on.
 shared_notes = FileSystem(
     db=get_postgres_db(),
-    namespace="shared-notes",
+    namespace="notes",
+    user_scoped=False,
 )
 
 registry = Registry(
     name="AgentOS Registry",
     tools=[
         *get_web_tools(),
-        shared_notes.tools(add_instructions=True),
-        FileGenerationTools(enable_pdf_generation=True, enable_docx_generation=False),
-        CalculatorTools(),
+        *get_github_tools(),
+        shared_notes.tools(name="notes", add_instructions=True),
+        # Agents can create these files and hand them over in the chat.
+        FileGenerationTools(
+            enable_pdf_generation=True,
+            enable_csv_generation=True,
+            enable_txt_generation=True,
+            enable_json_generation=True,
+            enable_code_generation=True,
+            enable_html_generation=True,
+            enable_docx_generation=False,
+        ),
     ],
     models=[default_model()],
     functions=[

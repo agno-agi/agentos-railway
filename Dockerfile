@@ -26,6 +26,24 @@ WORKDIR /workspace
 RUN groupadd --gid 1000 sandbox \
     && useradd --uid 1000 --gid 1000 --home-dir /runtime --no-create-home sandbox
 
+# A sandbox's files are held in memory and count toward its memory limit, nothing is installed at run time
+RUN uv pip install --system mypy ruff pytest \
+    && touch /etc/agentos-sandbox
+
+# Small command line tools that coding agents reach for in scripts and test suites.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends bc gettext \
+    && rm -rf /var/lib/apt/lists/*
+
+# PostgreSQL with pgvector so coding agents can test changes to the AgentOS that require a database.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends postgresql-common \
+    && echo "create_main_cluster = false" >> /etc/postgresql-common/createcluster.conf \
+    && /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y \
+    && apt-get install -y --no-install-recommends postgresql-18 postgresql-18-pgvector \
+    && ln -s /usr/lib/postgresql/18/bin/initdb /usr/lib/postgresql/18/bin/pg_ctl /usr/local/bin/ \
+    && rm -rf /var/lib/apt/lists/*
+
 EXPOSE 8080
 ENTRYPOINT ["python", "-I", "-m", "agno.sandbox.agentcore.server", "serve"]
 CMD []

@@ -2,19 +2,11 @@
 
 from os import getenv
 
-from agno.os import AgentOS, AgentOSBuiltinAuth, MCPConfig
-
-
-def mcp_auth(agentos_url: str) -> AgentOSBuiltinAuth | None:
-    """Enable MCP OAuth when the MCP_CONNECT_SECRET is provided."""
-    secret = getenv("MCP_CONNECT_SECRET")
-    if not secret:
-        return None
-    return AgentOSBuiltinAuth(url=agentos_url, secret=secret)
+from agno.os import AgentOS, MCPConfig
 
 
 def attach_interfaces(agent_os: AgentOS) -> None:
-    """Publish Super Agent alongside the built-in MCP tools; optionally attach Slack."""
+    """Add Super Agent to the built-in MCP tools; optionally attach Slack."""
     manager = agent_os.manager
     if manager is None:
         raise RuntimeError("Super Agent must be configured before attaching interfaces.")
