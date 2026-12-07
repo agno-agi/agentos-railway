@@ -1,14 +1,18 @@
 ---
 name: deploy-platform
-description: Deploy this AgentOS using its own provider instructions, configure JWT verification, and verify the public service. Use for first deployment, redeployment, or production configuration changes.
+description: Deploy this AgentOS to Railway, turn on sign-in and check the live platform. Use when the person wants the platform live or in production, wants to redeploy or update what is deployed, or wants a production setting or credential changed.
 ---
 
-# Deploy the Platform
+# Deploy the platform on Railway
 
 Follow the [production setup](../../../README.md#deploy-in-production) for Railway. Use `./scripts/railway/up.sh --workspace YOUR_WORKSPACE` for a first deployment, `./scripts/railway/redeploy.sh` for code changes and `./scripts/railway/env-sync.sh` for settings.
 
 Never print credentials. The JWT verification key is
 public and may be shared to complete configuration.
+
+You are done when the deployed platform runs with `RUNTIME_ENV=prd`, `/health` answers,
+`/agents` refuses a request with no token, and the AgentOS UI connects and gets an answer
+from Super Agent. Say which of these you checked yourself and which the person told you.
 
 ## 1. Prepare
 
@@ -52,12 +56,14 @@ before retrying. Do not create a second project to recover from a failed deploy.
 
 ## 3. Complete authentication and settings
 
-Some providers create a URL before the API can start. Follow this repository's
-handoff: use that URL to connect a Live OS at https://os.agno.com/?ref=railway-template, enable token-based
-JWT authorization, and obtain the public verification key. Save the full key as a
-quoted multiline `JWT_VERIFICATION_KEY` in the production settings, or configure
-`JWT_JWKS_FILE`. Then use the documented sync/deploy commands to finish.
-Do not treat an exit code or missing-key stop as identical across providers.
+Without a key, `up.sh` saves the public URL and exits with status 2 before deploying the API.
+
+In [AgentOS](https://os.agno.com/?ref=railway-template), the person creates a **Live**
+connection with the public URL, enables JWT authorization for it (when connecting, or later
+from the OS Settings page) and copies the public verification key.
+
+Save the quoted multiline `JWT_VERIFICATION_KEY` in `.env.production`. Run
+`./scripts/railway/env-sync.sh .env.production --no-deploy`, then `./scripts/railway/redeploy.sh`.
 
 Ensure `AGENTOS_URL` is the public HTTPS URL used by the scheduler and MCP OAuth.
 Check how this provider clears remote variables; removing a local line may not
@@ -65,18 +71,32 @@ remove the saved value. Database credential rotation is separate from updating
 API settings. Disable a sandbox by setting `SANDBOX_ENABLED = False` in `app/sandbox.py` and
 redeploying.
 
+To connect Claude or ChatGPT, add `<AGENTOS_URL>/mcp` in the client, sign in with Agno
+and approve the connection. Use the same public origin registered in the AgentOS UI.
+Coding clients can use `uvx agno connect --url <AGENTOS_URL>`. People who previously
+connected with a shared secret will need to reconnect and sign in.
+
 ## 4. Verify and hand over
 
-Build submission is not successful deployment. Inspect bounded provider logs and
-test the public URL: `/health` must succeed; unauthenticated `/agents` requests and
-MCP initialization POSTs must reject access. A plain `GET /mcp` may return public
-server-card metadata; it does not test authorization. With MCP OAuth enabled,
-verify the POST's Bearer challenge. Exercise an authenticated request with an
-existing token, then confirm the UI connects at
-[os.agno.com](https://os.agno.com/?ref=railway-template).
+- `/health` answers and `/docs` loads.
+- `/agents` with no token is refused.
+- The AgentOS UI connects and Super Agent answers the person. With sign-in on, a new person
+  has the `member` role, which runs agents but not Super Agent; Super Agent needs the
+  `platform` role. Give it to the people who should have it in the AgentOS UI's user
+  management, or through the `/authz` API.
+- With MCP set up: a POST to `/mcp` with no token is refused and the person's client
+  connects. A plain `GET /mcp` shows nothing either way.
+
+Production has its own database. Agents built by Super Agent locally, documents and CompanyOS
+records are not there until they are added there.
+
+Inspect the provider logs. Check the MCP POST’s Bearer challenge and exercise an authenticated
+request with an existing token.
 
 Model prompts spend calls; report exactly what ran. Coding agent HTTP runs, delegation,
 and Company Task completion need separate verification before claiming they work.
 
 Provide the URL, verification results, and this repository's commands for code
-updates, settings, logs, and teardown. Connect the MCP client to `<AGENTOS_URL>/mcp`, sign in with Agno and approve the connection. Use the public origin registered in the AgentOS UI.
+updates, settings, logs, and teardown.
+
+To enable hosted coding agents, follow [setup-coding-agents](../setup-coding-agents/SKILL.md).
