@@ -1,124 +1,69 @@
 ---
 name: setup-platform
-description: Set up this AgentOS from a fresh clone — confirm Docker, configure .env, boot the containers, prove the MCP endpoint live, connect the AgentOS UI, then build the user's first agent. Use when the user asks to set up the platform, get started, or bring this repo up on a new machine.
+description: Take this AgentOS from a fresh clone to a platform running locally, with Super Agent answering and the AgentOS UI connected. Use when the person wants to set up, install, start or get started with the platform, or bring this repository up on a new machine. To put it in production use deploy-platform.
 ---
 
-# Set Up the Platform
+# Set up the platform
 
-> _Coding-agent workflow: run as `/setup-platform` or by describing the task._
+Your job is to take the person from a fresh clone to a running platform and a first
+conversation with Super Agent. Do everything you can yourself and stop only for what needs a
+person: a key, an install or a sign-in.
 
-Take the user from a fresh clone to a running platform with their first agent live on it. Step 6 is the point of the trip; everything before it is setup, everything after is hand-over.
+You are done when Super Agent has answered a message you sent and the person has what they
+need to connect the AgentOS UI. A page that loads does not show the model key works; an
+answer does.
 
-**Be self-driving:** do anything you can do yourself (open a file, open a URL, launch an app). Stop only for what needs a human: a secret, an install, a sign-in. Never print or echo secret values.
+1. **Docker.** `docker info` must succeed. Start Docker if it is installed; give install
+   steps if it is not.
+2. **The key.** If `.env` is missing, `cp example.env .env`; the copy holds a placeholder,
+   `sk-***`. It needs a real `OPENAI_API_KEY`, and the key must never appear on screen. If it
+   is exported in the person's shell, write it into `.env` from there without printing it.
+   Otherwise open `.env` in their editor (`code .env`, `cursor .env`, or `open -t .env` on a
+   Mac) and ask them to paste it. A terminal editor opened from your shell hangs the session.
+3. **Start.** If `http://localhost:8000/health` already answers, check which checkout is serving it.
+   From the repository root, run `docker compose ps agentos-api`. Check that it publishes
+   host port 8000, then inspect its source mount:
 
-**Narrate:** open with this map (tune the words, keep the shape), then a line per step.
+   ```sh
+   docker inspect --format '{{range .Mounts}}{{if eq .Destination "/app"}}{{.Source}}{{end}}{{end}}' "$(docker compose ps -q agentos-api)"
+   pwd -P
+   ```
 
-```text
-Kicking off /setup-platform. Here's the map:
+   Reuse the running API if both paths identify this checkout. If another checkout or process
+   owns the port, tell the person which one and let them choose before sending a request.
+   If the port is free, run `docker compose up -d --build`, then wait for `/health`. The first build takes a
+   few minutes. If Docker says port 8000 or 5432 is taken, or that
+   the name `agentos-api` or `agentos-db` is in use, something else on this computer holds
+   it, often another checkout of this template. Find out what and let the person choose what
+   to stop. For anything else, read `docker compose logs agentos-api`.
+4. **A first answer.** Send Super Agent (`/teams/superagent/runs`) a greeting with the
+   command in [`AGENTS.md`](../../../AGENTS.md#develop). A `status` of `ERROR` with a message
+   about the API key means the key in `.env` is wrong. After a change to `.env`, run
+   `docker compose up -d agentos-api`; a restart does not read the file again.
+5. **The UI.** Give the person this, and do not wait for them to finish:
 
-1. Docker — confirm it's installed and running
-2. Environment — .env and your OpenAI key
-3. Boot — build and start the platform containers
-4. Prove it — MCP handshake and tools; an optional agent answer
-5. Connect the UI — os.agno.com, one click
-6. First agent — we build it together, live
-7. Make it yours — your platform in its own private repo
-8. The loop — the skills you own from here
-```
+   | Setting | Value |
+   | --- | --- |
+   | AgentOS UI | https://os.agno.com/?ref=railway-template |
+   | Connection type | **Local** |
+   | Endpoint | `http://localhost:8000` |
+   | Name | `Local AgentOS` |
 
-## 0. Read the manual
+   They sign in and choose **Connect OS**, then open Super Agent and tell it what they are
+   working on.
 
-Read [`AGENTS.md`](../../../AGENTS.md) end to end.
+## After it is running
 
-## 1. Docker
+Offer these. If the person has already asked for one, go on to it.
 
-`docker info` must succeed. Installed but not running → start it (`open -a Docker` on macOS) and poll. Not installed → stop and give install steps.
-
-## 2. Environment
-
-If `.env` does not exist, `cp example.env .env`, then set `OPENAI_API_KEY`:
-
-- Already in their shell → copy the credentials across without displaying or logging their values.
-- Otherwise open `.env` in their editor (`cursor`, `code`) and ask them to paste it. Never open a terminal editor from your shell — it hangs the session.
-
-Coding agents are opt-in; see [harness setup](../../../docs/harnesses.md).
-If enabled, Claude Engineer needs its own credentials. If the user chooses Claude Code OAuth, remove
-the `ANTHROPIC_API_KEY` placeholder and set `CLAUDE_CODE_OAUTH_TOKEN` instead. The API
-container does not inherit a host Claude login. If Claude credentials are unavailable,
-report that Claude Engineer cannot run; do not present API startup as verification of it.
-
-## 3. Boot
-
-For standard development, `docker compose up -d --build`, then poll http://localhost:8000/docs until 200 (first build takes minutes). If it never comes up, read `docker compose logs agentos-api`.
-
-For sandbox development, follow the [sandbox setup guide](../../../docs/harnesses.md#local-docker-sandbox).
-Set `SANDBOX_ENABLED = True` and `REPOSITORY` in `app/sandbox.py`, build the sandbox
-image, and use the same Compose API. Compose selects `SANDBOX_PROVIDER=docker` and
-mounts the daemon socket into the API only; do not mount it into coding sandboxes.
-The pinned framework admits sandbox HTTP runs through the durable PostgreSQL queue.
-Configuration and API startup do not prove execution: verify a coding agent HTTP run and
-Company Task acceptance/completion separately. Keep the Product repository Source aligned
-with `REPOSITORY.url`; never bypass a framework rejection.
-
-## 4. Prove it
-
-`./scripts/mcp_check.sh` initializes MCP and verifies the required tools without a model call. For an answer, use `--prompt "<read-only prompt>"`; that spends model calls. Report which check was actually run.
-
-## 5. Connect the AgentOS UI
-
-Render the connection as a table, then one line of direction:
-
-| Setting | Value |
-|---|---|
-| AgentOS UI | https://os.agno.com/?ref=railway-template |
-| Connection type | **Local** |
-| Endpoint | `http://localhost:8000` |
-| Name | `Local AgentOS` |
-
-Most users arrive from the Agno onboarding with **Connect your OS** still open ("Awaiting connection"): tell them to flip back and hit **Connect OS**. Otherwise: sign in, **Connect OS**, fill the form from the table.
-
-Don't gate on the click and don't ask "connect or build first?" — bridge straight into Step 6 in the same message. This table is written before anything from Step 6.
-
-## 6. Build their first agent
-
-If the user already described the agent they want, pass that request directly to
-[`create-agent`](../create-agent/SKILL.md). Otherwise, below the connect direction,
-ask one plain-text question and wait for the answer:
-
-> What would you like your first agent to do?
-
-Use their answer as create-agent's discovery input and follow that skill immediately.
-Do not ask them to invoke it separately or repeat a brief they already supplied.
-A product name or URL is context; it does not by itself request a documentation Q&A agent.
-
-Follow create-agent through its smoke test, then land where the agent now lives, in the same breath as its first answer:
-
-- **In the UI** — **Refresh** puts it in the Agents list. Show its knowledge base only if one was created.
-- **On OS Manager's roster** — registering in `app/main.py` lets OS Manager run it by name ("OS Manager, ask the <agent name>…" through the `os_manager` MCP tool) from the UI or an MCP client; Slack when configured.
-- **Ready to serve** — REST inside their product and MCP now; claude.ai and ChatGPT once deployed (Step 8).
-
-Stop before create-agent's own closing — Steps 7 and 8 replace it. If they push back or want to stop, adapt and carry on.
-
-## 7. Make it yours
-
-`origin` still points at the public template. Offer a home of its own — a quick beat, not a gate:
-
-```sh
-git remote rename origin upstream    # the template stays connected for updates
-git remote add origin <their-private-repo-url>
-git push -u origin main
-```
-
-With `gh` signed in: `gh repo create agent-platform --private --source=. --push` after the rename. Otherwise point them at https://github.com/new (private) and run the add and push once they paste the URL. `git pull upstream main` brings template updates.
-
-## 8. Hand over the loop
-
-Short summary of what you built, then the loop they own — lead with whichever the smoke test suggested:
-
-- [`/extend-agent`](../extend-agent/SKILL.md) — change the agent: a tool, a capability, a known bug.
-- [`/improve`](../improve/SKILL.md) — harden the agent through simulations, diagnosis and verified fixes; optionally turn useful scenarios into evals.
-- [`/create-agent`](../create-agent/SKILL.md) — another agent.
-
-One line: coding agents connect with `uvx agno connect`; claude.ai / ChatGPT connect over OAuth once deployed — [`/deploy-platform`](../deploy-platform/SKILL.md) does that.
-
-If the trip went smoothly, one more: the **Knowledge** page and the **shared notebook** ship empty and are theirs to fill.
+- **A first agent.** Super Agent builds one from a single request, such as "Build an agent
+  that turns meeting notes into decisions and action items." Have the person type it in the
+  UI: an agent belongs to the user who asked for it, and one you built over the API under a
+  test user would not be theirs to change. It is saved in this platform's database. For one
+  kept as a file in this repository, use [create-agent](../create-agent/SKILL.md).
+- **Their own repository.** `origin` still points at the public template.
+  [Make this codebase yours](../../../README.md#make-this-codebase-yours) in the README has
+  the three commands.
+- **Coding agents.** Claude Code and Codex, each in a sandbox of its own:
+  [setup-coding-agents](../setup-coding-agents/SKILL.md).
+- **Production.** [deploy-platform](../deploy-platform/SKILL.md).

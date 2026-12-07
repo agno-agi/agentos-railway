@@ -66,8 +66,7 @@ def validate_env(values: dict[str, str], *, require_auth: bool) -> None:
     values.pop("AWS_PROFILE", None)
     if bool(values.get("SLACK_BOT_TOKEN")) != bool(values.get("SLACK_SIGNING_SECRET")):
         raise DeploymentError("Set both SLACK_BOT_TOKEN and SLACK_SIGNING_SECRET, or neither.")
-    if values.get("MCP_CONNECT_SECRET") and len(values["MCP_CONNECT_SECRET"]) < 16:
-        raise DeploymentError("MCP_CONNECT_SECRET must contain at least 16 characters.")
+    values.pop("MCP_CONNECT_SECRET", None)
     if values.get("AGENTOS_URL"):
         origin = urlsplit(values["AGENTOS_URL"])
         if (
@@ -158,7 +157,6 @@ def provision(path: Path, workspace: str | None) -> int:
         "WAIT_FOR_DB": "True",
         "PORT": "8000",
         "RUNTIME_ENV": "prd",
-        "MCP_CONNECT_SECRET": values.get("MCP_CONNECT_SECRET") or secrets.token_urlsafe(32),
     }
     values.update(managed)
     save_env(path, managed)
@@ -188,7 +186,7 @@ def provision(path: Path, workspace: str | None) -> int:
         values["AGENTOS_URL"] = values.get("AGENTOS_URL") or url
         save_env(path, {"AGENTOS_URL": values["AGENTOS_URL"]})
         upload(API, values)
-        print(f"URL: {values['AGENTOS_URL']}\nProduction settings and MCP connect secret are saved in {path}.")
+        print(f"URL: {values['AGENTOS_URL']}\nProduction settings are saved in {path}.")
         if not (values.get("JWT_VERIFICATION_KEY") or values.get("JWT_JWKS_FILE")):
             print(
                 "Provisioned; the API has not been deployed.\n"

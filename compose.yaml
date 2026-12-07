@@ -20,17 +20,18 @@ services:
       dockerfile: Dockerfile
       target: agentos
     container_name: agentos-api
-    image: ${IMAGE_NAME:-agentos}:${IMAGE_TAG:-latest}
+    image: agentos:latest
     # --reload-dir limits the watcher to dirs that contain runtime code.
     command: >
       uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
-      --reload-dir agents --reload-dir app --reload-dir db --reload-dir evals
+      --reload-dir agents --reload-dir app --reload-dir db
     restart: unless-stopped
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
       - .:/app
-      - /var/run/docker.sock:/var/run/docker.sock
+      # Docker sandboxes need the Docker socket (see: docs/coding-agents.md).
+      # - /var/run/docker.sock:/var/run/docker.sock
     env_file:
       - path: .env
         required: false
@@ -49,8 +50,17 @@ services:
       - agentos-db
     networks:
       - agentos
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+
+  # Builds the sandbox image for the coding agents.
+  # It does not start a service.
+  # agno-sandbox:
+  #   build:
+  #     context: .
+  #     dockerfile: Dockerfile
+  #     target: sandbox
+  #   image: agno-sandbox:local
+  #   entrypoint: ["true"]
+  #   restart: "no"
 
 networks:
   agentos:

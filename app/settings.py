@@ -13,6 +13,6 @@ def default_model() -> OpenAIResponses:
     return OpenAIResponses(id="gpt-6.1-sol")
 
 
-def manager_model() -> OpenAIResponses:
-    """Model for OS Manager and Company Product Manager."""
-    return OpenAIResponses(id="gpt-6.1-sol")
+def super_agent_model() -> OpenAIResponses:
+    """Model for Super Agent and CompanyOS."""
+    return OpenAIResponses(id="gpt-6.1-terra")

@@ -2,7 +2,7 @@
 
 ############################################################################
 #
-#    Agno Workspace Formatter
+#    Codebase Formatter
 #
 #    Usage: ./scripts/format.sh
 #

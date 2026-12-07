@@ -5,40 +5,55 @@ CompanyOS
 
 from pathlib import Path
 
-from agno.company import Product, Routine, Source
+from agno.company import Goal, Routine, Source
 
-from app.sandbox import REPOSITORY
+from app.auth import routine_worker
 
-MAINTENANCE = """\
-Create Projects and Tasks to improve this AgentOS. Read the Product context, existing work
-and AGENTS.md, then review Agno releases since the pinned version and this codebase.
-Look for useful SDK capabilities, bugs, stale configuration and opportunities to simplify.
-Propose up to three high-value improvements as Backlog Tasks in suitable Projects.
-For each, cite source evidence and explain what should change, why it matters and how
-to verify it. Reuse existing proposals instead of creating duplicates.
-Do not accept or execute work. If nothing is worth changing, create no work.
+ROOT = Path(__file__).resolve().parents[1]
+# The upstream template for this AgentOS.
+UPSTREAM = "https://github.com/agno-agi/agentos-railway"
+UPSTREAM_PIN = "https://raw.githubusercontent.com/agno-agi/agentos-railway/main/pyproject.toml"
+
+
+# Declared Routine instructions sync on deploy. Edits made in AgentOS are preserved on conflict.
+MAINTENANCE = f"""\
+Check whether the upstream template for this AgentOS is on a newer Agno version.
+
+Compare the Agno pins in the local and upstream pyproject.toml files using Python package
+version ordering (PEP 440). For a Git pin, use the package version only if a configured
+Source provides Agno's manifest at that exact commit. Record the date, both pins and the
+evidence in status.md. Stop if either version is unknown or the upstream version is equal or older.
+
+For a newer release, propose one Task titled "Upgrade to Agno <target-version>". Call
+intake_goal_source with the upstream template Source, its evidence link and content hash.
+Always use proposal_key="upgrade-agno-<target-version>" for that release, including on later scans.
+
+In the Task brief, ask a coding agent to compare {UPSTREAM} with this deployment,
+apply the relevant updates and open a PR against this deployment's repository and branch.
+Follow "Upgrading Agno" in AGENTS.md and explain which changes were included and why.
 """
 
-products = [
-    Product(
+goals = [
+    Goal(
         id="this-agentos",
-        name="AgentOS",
-        purpose="Improve this AgentOS by scanning this codebase and agno releases.",
+        name="AgentOS maintenance",
+        objective="Propose an Agno upgrade when the upstream template pins a newer version than this deployment.",
         sources=[
-            Source(type="website", reference="https://github.com/agno-agi/agno/releases"),
-            Source(type="git", reference=str(Path(__file__).resolve().parents[1])),
-            *([Source(type="git", reference=REPOSITORY.url)] if REPOSITORY is not None else []),
+            Source(type="website", reference=UPSTREAM_PIN),
+            Source(type="git", reference=str(ROOT / "pyproject.toml")),
         ],
         routines=[
+            # This routine runs on Agno's default routine executor: `miniagent`.
             Routine(
-                name="agentos-maintenance",
-                executor_type="agent",
-                executor_id="company-manager-internal",
-                cron_expr="0 9 * * *",
-                instructions=MAINTENANCE,
-                enabled=False,
+                enabled=True,
                 auto_accept=False,
+                service_account=routine_worker,
+                # Mondays at 9am UTC.
+                cron="0 9 * * 1",
+                instructions=MAINTENANCE,
+                name="agentos-maintenance",
             ),
         ],
+        sync_on_deploy=True,
     ),
 ]

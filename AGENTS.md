@@ -1,189 +1,189 @@
-# AgentOS Railway template
+# AgentOS: The Agent Platform for Your Company
 
-This is a thin application over Agno. Keep application wiring and policy here;
-generic manager behavior belongs in Agno. `CLAUDE.md` links to this file.
+This repository is the configuration of one AgentOS: which agents it serves, what Super
+Agent can use, where it stores its data and how it is deployed. People talk to one agent,
+Super Agent (`superagent`), and it runs the others. To change the platform, change this
+repository, have a person review the change and deploy it.
+
+Super Agent, Platform Builder, Mini Agent, Studio, authorization, the durable queue and
+sandbox lifecycle belong to Agno. `CLAUDE.md` links to this file.
 
 ## Working rules
 
-- Read the relevant source and inspect `git status` before editing. Preserve unrelated
-  changes and keep work within the requested scope.
-- Agno owns OS Manager (`os-manager-internal`), its members, source tools, Studio,
-  Company Manager (`company-manager-internal`), authorization, durable execution and sandbox lifecycle.
-  Configure `OSManager(root=agentos_root)` in `app/main.py`; do not recreate these components
-  or add application-owned queues, lifecycle code or Company state machines.
-- Check framework behavior against the Agno version pinned in `pyproject.toml`.
-  Do not bypass framework rejections or add compatibility adapters to this template.
-- Keep the starter lean. Add abstractions, tests and infrastructure only for a concrete
-  application need. Never print or commit credentials.
+- Read the relevant source and `git status` before editing. Keep unrelated changes and stay
+  within the requested scope.
+- Do not recreate framework components or work around a framework rejection. Check behavior
+  against the Agno version pinned in `pyproject.toml`.
+- Keep the template lean. Add abstractions, tests and infrastructure only for a concrete need.
+- Never print or commit credentials.
+- `.mcp.json` connects you to the Agno documentation. Use it to check how Agno behaves
+  before you change how this repository uses it.
 
-## Workflows
+## Skills
 
-Read the relevant local skill before starting. Slash commands refer to coding-agent
-workflows in `.agents/skills/`; `.claude/skills` links to that directory.
+Read the matching skill in `.agents/skills/` before starting; `.claude/skills` links there.
 
 | Task | Skill |
 | --- | --- |
-| First local setup | [setup-platform](.agents/skills/setup-platform/SKILL.md) |
+| Set the platform up locally | [setup-platform](.agents/skills/setup-platform/SKILL.md) |
+| Turn on coding agents and their sandboxes | [setup-coding-agents](.agents/skills/setup-coding-agents/SKILL.md) |
 | Add an agent | [create-agent](.agents/skills/create-agent/SKILL.md) |
-| Change an agent or add a Studio capability | [extend-agent](.agents/skills/extend-agent/SKILL.md) |
-| Add behavioral coverage | [create-evals](.agents/skills/create-evals/SKILL.md) |
-| Harden an agent with simulations and targeted fixes | [improve](.agents/skills/improve/SKILL.md) |
-| Review repository consistency and public readiness | [review-and-improve](.agents/skills/review-and-improve/SKILL.md) |
-| Deploy or change production configuration | [deploy-platform](.agents/skills/deploy-platform/SKILL.md) |
+| Make a named change to an agent, or add something Studio can use | [extend-agent](.agents/skills/extend-agent/SKILL.md) |
+| Write eval cases | [create-evals](.agents/skills/create-evals/SKILL.md) |
+| Find where an agent lets its users down and fix the cause | [improve](.agents/skills/improve/SKILL.md) |
+| Deploy to Railway or change what is deployed | [deploy-platform](.agents/skills/deploy-platform/SKILL.md) |
 
-## Where changes belong
+## Layout
 
-- `app/main.py`: AgentOS registration, shared database, OS Manager, Company and queue.
-- `app/interfaces.py`: MCP OAuth, `os_manager` and built-in MCP tools, optional Slack.
-- `app/company.py`: Product and Source declarations. `app/config.yaml`: component
-  descriptions, prompts and optional additional Products.
-- `app/registry.py`: Studio palette, web tools, shared knowledge, learning and notes.
-  `app/settings.py`: application model factories.
-- `app/sandbox.py`: providers, repository URL/branch and checkpoint paths.
-- `agents/`: application agents, including the Claude and Codex engineers.
-  `teams/`: user-defined teams; no Engineering team ships by default.
-- `db/`: cached OS database and distinct knowledge content adapters.
-- `evals/`: application cases and the Agno eval CLI entrypoint.
-- `scripts/`: setup, validation and image builds. `scripts/railway/deploy.py` is the
-  shared implementation for production provisioning, env sync, redeploy and teardown.
-- `compose.yaml`: local PostgreSQL and development API. `railway.json`: single-replica
-  production deployment. `Dockerfile`: shared dependencies for `agentos` (default)
-  and `sandbox` targets. No Redis ships with this template.
+| Path | What it holds |
+| --- | --- |
+| `app/main.py` | The AgentOS: database, Super Agent, CompanyOS, queue and registered agents. Super Agent's own tools are listed there: web search, and `GithubTools(read_only=True)` when a GitHub token is set; keep it read-only. |
+| `app/company.py` | Goal, Source and Routine declarations. |
+| `app/config.yaml` | Descriptions and quick prompts shown in the UI. |
+| `app/registry.py` | What Super Agent and Studio can give the agents they build: web search, GitHub reading, creating HTML, CSV, PDF and text files, shared knowledge, learning and notes. |
+| `app/settings.py` | Model factories. |
+| `app/interfaces.py` | MCP tools and optional Slack. Production MCP sign-in is configured in `app/main.py`. |
+| `app/sandbox.py` | Sandbox switch, provider, ready repositories and checkpoints. |
+| `agents/` | Agents declared in code, including the Claude and Codex coding agents. |
+| `db/` | The shared PostgreSQL database and knowledge creation. |
+| `evals/` | Eval cases and the CLI entrypoint. |
+| `scripts/` | Setup, validation and the AWS sandbox helper. |
+| `compose.yaml`, `Dockerfile`, `railway.json`, `scripts/railway/` | Local stack, API and sandbox images, provider deployment configuration. |
 
-## Local development
+## Develop
 
-Run commands from the repository root. Copy `example.env` to `.env` only if absent,
-set `OPENAI_API_KEY`, then use `docker compose up -d --build`. Compose exposes ports
-on loopback and disables JWT for development; application code defaults to `prd`.
-
-For Python development:
+Run commands from the repository root.
 
 ```sh
-./scripts/venv_setup.sh
-source .venv/bin/activate
+cp example.env .env            # only if .env is missing; set OPENAI_API_KEY
+docker compose up -d --build   # API on http://localhost:8000, no JWT in development
+./scripts/setup_venv.sh && source .venv/bin/activate
 ./scripts/format.sh
-./scripts/validate.sh
+./scripts/validate.sh          # ruff and mypy; CI runs the same script
 ```
 
-`pyproject.toml` declares dependencies. Regenerate `requirements.txt` with
-`./scripts/generate_requirements.sh`; do not add `uv.lock`. Use `uv run --no-project`
-outside the activated environment. Both Dockerfile targets install the same pinned
-requirements; rebuild both after dependency changes.
+Whenever `requirements.txt` changes, `deactivate` and run `./scripts/setup_venv.sh` again. A venv
+behind the pinned Agno fails `validate.sh` and the evals with errors that look like bugs in this
+repository.
+
+In a sandbox, skip the `setup_venv.sh` line: the image already has every dependency, `ruff`, `pytest` and
+`mypy`, and a sandbox's files count toward its memory limit. Run `format.sh` and `validate.sh` directly.
+
+Python in `agents/`, `app/` and `db/` reloads when saved. A reload ends work in progress, so do
+not save these files while a coding agent or a workflow is running. `app/config.yaml` is read when the API
+loads and saving it does not reload: run `docker compose restart agentos-api`. After editing `.env`,
+run `docker compose up -d agentos-api`; a restart does not read `.env` again.
+
+To send an agent a request and read what it did:
+
+```sh
+curl -sS -X POST http://localhost:8000/agents/<agent-id>/runs \
+  --form-string "message=<the request>" --form-string "user_id=<a test user>" \
+  --form-string "stream=false" | jq '{status, run_id, session_id, content, tools: [.tools[]?.tool_name]}'
+```
+
+`claude-1` answers at once with `status: PENDING` and no content, and does the work in the
+background. Read the result when it is done:
+
+```sh
+curl -sS "http://localhost:8000/agents/claude-1/runs/<run_id>?session_id=<session_id>" | jq '{status, content}'
+```
+
+Super Agent is `/teams/superagent/runs`; what its members did is under `.member_responses[].tools`.
+Add `--form-string "session_id=<id>"` to continue a conversation. Runs are real: they spend model
+calls, are saved in the database, and do what the request asks.
+
+Dependencies are declared in `pyproject.toml`. After changing them, run
+`./scripts/generate_requirements.sh` and rebuild both Dockerfile targets. Do not add `uv.lock`.
+
+## Upgrading Agno
+
+Update the Agno pin in `pyproject.toml`, regenerate `requirements.txt` with
+`./scripts/generate_requirements.sh agno`, and run `./scripts/validate.sh` with the new version.
+Start the upgraded app against a disposable database initialized by the previous version, apply
+any required migrations there, and verify that the existing Goal is still readable.
 
 ## Agents and storage
 
-Follow the Agent shape in `create-agent`: stable ID, explicit instructions/tools,
-`default_model()`, shared DB, history and datetime. Register code agents and teams in
-`app/main.py` and their descriptions/prompts in `app/config.yaml`. Put new Studio
-capabilities in `app/registry.py`; import shared resources from there.
+- Follow the agent shape in `create-agent`. Register code agents in `app/main.py` and describe
+  them in `app/config.yaml`.
+- Everything shares one database: call `get_postgres_db()` with no arguments. Create a
+  knowledge base with `create_knowledge()` so it gets its own contents store.
+- Shared resources come from `app/registry.py`: `shared_knowledge` (operator documents),
+  `shared_learning` (per-user profiles and memories) and `shared_notes.tools(name="notes")` (one notebook
+  in PostgreSQL, shared by everyone, which Super Agent also writes). The company's rules belong in
+  the CompanyOS wiki, in `wiki/rules.md`.
+- Documents get into `shared_knowledge` through the Knowledge page in the AgentOS UI or
+  `POST /knowledge/content`. Super Agent cannot add them, and says so when asked.
 
-OS, Company, queue, agents and teams must reuse `get_postgres_db()` with no arguments.
-Knowledge content adapters need distinct IDs; never create a second adapter with the OS ID.
+## CompanyOS
 
-- `shared_knowledge`: operator documents.
-- `shared_learning`: per-user profiles and memories; attach when an agent should remember users.
-- `shared_notes.tools()`: a PostgreSQL notebook with read/write, append, replace, list,
-  search and move tools. User scoping follows AgentOS user isolation.
-- Company wiki: Company knowledge.
-- Product agents: declare a separate knowledge base on demand; do not use operator
-  documents or shared notes as their product knowledge.
-
-Company Products contain Projects and Routines; Tasks belong to Projects. On the current
-pin, Product metadata PATCH replaces the whole dictionary. Preserve existing metadata.
-`app/company.py` declares `agentos-maintenance` for every day at 09:00 UTC, executed by
-Company Manager (`company-manager-internal`, executor type `agent`). It reviews Agno
-releases and this codebase and proposes up to three Backlog Tasks, reusing existing
-proposals. The routine is disabled by default (`enabled=False`);
-enable it from the Company page in the AgentOS UI.
-Its instructions prohibit accepting or executing work; `auto_accept=False`.
-Scheduled reviews spend model calls. Verify the saved creator, schedule, authorization
-and run history before relying on them; declarations do not overwrite saved edits.
-
-Company writes are governed by permission scopes, not record ownership; `user_id`
-records the creator. Task run sessions retain their ownership checks. Manual triggers
-for auto-accept Routines require the acceptance grantor.
-
-The current pin permits Company Manager as a Routine executor; OS Manager and its
-specialists remain excluded. Before adding a Routine, verify executor support and
-the caller's authorization. Do not register internal manager members to bypass
-executor restrictions.
+- `app/company.py` declares the `AgentOS maintenance` Goal (id `this-agentos`) and its
+  `agentos-maintenance` Routine: Mondays at 09:00 UTC, enabled by default. It compares the Agno
+  version pinned in this repository's `pyproject.toml` with the one the template pins and, when
+  the template's is newer, proposes one Task, "Upgrade to Agno X". It proposes nothing else and
+  accepts nothing.
+- Goals with `sync_on_deploy=True` reconcile their declared name, objective, Sources and
+  Routines at startup. Deploy once with the existing declarations to establish a baseline.
+  Later deploys preserve conflicting edits, paused Routines, and Sources added through chat.
+- Leave Routine executors unset to use Agno's default. Explicit executors must be registered
+  agents, teams or workflows.
+- Assign sandboxed coding Tasks explicitly to `claude-1` or `codex-1`.
+- When a person sends a Task back with a change, Super Agent starts it again at once. When they
+  say to hold it, it stays Ready until someone asks for it to start, or the hourly automation
+  picks it up.
+- Super Agent cannot run a Routine on demand. `POST /company/routines/<id>/trigger` can.
 
 ## Coding agents and sandboxes
 
-Keep the coding agents' stable IDs and explicit models. Enable their factories in
-`app/main.py`; they are unregistered by default. Enabled coding agents run in the absolute
-project root on the AgentOS server when no sandbox is configured. A configured
-sandbox owns its repository checkout; invalid configuration must fail rather than fall
-back to server execution. Keep provider configuration in `app/sandbox.py` and agent
-declarations in `agents/engineers.py`.
+To set them up, follow the [setup-coding-agents](.agents/skills/setup-coding-agents/SKILL.md)
+skill; [docs/coding-agents.md](docs/coding-agents.md) is the reference. When changing this code:
 
-Enable sandboxes with `SANDBOX_ENABLED = True` in `app/sandbox.py`; the template
-defaults to `False`. `SANDBOX_PROVIDER` selects `docker` (default) or `agentcore`,
-independently of `RUNTIME_ENV` and JWT authorization. Invalid providers and missing
-AgentCore ARN/bucket values must fail without falling back to server execution.
-The sandbox image remains a code setting.
-Read account-specific runtime ARNs and checkpoint settings from environment variables;
-never commit their values. Supply optional Bedrock settings through the provider's
-`env`. Agno forwards the harness model credentials.
-The sandbox helpers forward GH_TOKEN, optional GITHUB_READ_TOKEN, and Git author/committer
-settings. Private checkout falls back to GH_TOKEN. GitHub CLI and its Git credential helper
-are installed in the shared image; supply tokens at runtime only.
+- The coding agents `claude-1` and `codex-1` are declared in `agents/coding_agents.py`. One is on when
+  its factory is in the `agents` list in `app/main.py`. Keep their IDs. Each is one worker with one
+  sign-in: `CLAUDE_1_OAUTH_TOKEN` and `CODEX_1_AUTH_JSON` (or `CODEX_1_ACCESS_TOKEN`) put them on plans; with none
+  set they use `ANTHROPIC_API_KEY` and `OPENAI_API_KEY`, which is a supported choice. A coding agent on
+  a plan must never be given the API key. `codex-1` on a plan runs one piece of work at a time.
+- A sandbox runs the Agno its image was built with. The `agno-sandbox` entry in `compose.yaml`
+  rebuilds that image with the API on `docker compose up -d --build`; keep it on when sandboxes
+  are on. An old image fails with errors that look like bugs in `agents/coding_agents.py`, such
+  as an unexpected keyword argument.
+- Without a sandbox they run in the project root on the API host. With `SANDBOX_ENABLED = True`
+  in `app/sandbox.py` each conversation or Task gets a sandbox of its own. It starts empty and
+  the coding agent clones what the work names with git. `REPOSITORIES` lists repositories to
+  have cloned and ready; it is not a limit, and nothing has to be set. The GitHub token is the
+  limit on what a coding agent can reach.
+- `SANDBOX_PROVIDER` selects `docker` (local) or `agentcore` (hosted). A wrong provider or
+  missing AgentCore settings must stop startup, never fall back to running on the host.
+- Mount the Docker socket only for local Docker sandboxes, and only into the API container;
+  sandboxes must not receive it.
+- Runtime ARNs, buckets and tokens come from the environment and are never committed.
+  Checkpoints go to `tmp/checkpoints` locally and S3 when hosted, not PostgreSQL.
+- A Task for a coding agent needs no Goal and no Source. Its brief names the repository, and the
+  branch or pull request when there is one.
 
-For local Docker sandboxes, keep the API in Compose using the [sandbox setup guide](docs/harnesses.md#local-docker-sandbox).
-The API image includes the Docker CLI; Compose mounts the daemon socket into the API
-only. Sandbox containers must not receive that socket. This grants the API daemon access
-and is intended for trusted local development.
-Build the sandbox with `docker build --target sandbox --load -t agno-sandbox:local .`.
-Development checkpoints use the absolute project `tmp/checkpoints` path and survive
-only while those files remain. Hosted AgentCore checkpoints use S3; no API disk is
-required. Configure the bucket/prefix explicitly and give the API appropriate AWS
-access, following docs/harnesses.md. Do not put checkpoint archives in PostgreSQL.
-See [docs/scaling.md](docs/scaling.md) for current scaling guidance.
-Local source mounts and PostgreSQL volumes remain.
+## Production
 
-`REPOSITORY` in `app/sandbox.py` defaults to `None`. Set it to a `Repository` with
-the user's URL and branch before enabling a sandbox; startup rejects a sandbox
-without a repository. Direct server execution does not need one. Company always
-declares the local readable Source and only declares a remote Git Source when
-`REPOSITORY` is set. Company sandbox acceptance requires a saved Product Git Source
-matching `REPOSITORY.url`; retain the local readable Source.
-New Source declarations are seeded without replacing saved edits. The pinned framework
-supports sandbox HTTP admission through the durable PostgreSQL queue with session ordering.
+The deployment target is Railway, through `railway.json`, `scripts/railway/` and the
+[deploy-platform](.agents/skills/deploy-platform/SKILL.md) skill. Run one API instance with
+persistent PostgreSQL, and read [docs/scaling.md](docs/scaling.md) before adding replicas.
+Follow the [production setup](README.md#deploy-in-production).
+Keep production authorization enabled (`RUNTIME_ENV=prd`); the verification key must be
+configured before the API can start. Preserve provider settings and existing database data.
 
-## Production and saved state
-
-Use the deployment skill and [Railway instructions](README.md#deploy-on-railway).
-Commands use the project venv, Railway CLI 5.49.0 or newer, and an explicit production
-env file (default `.env.production`). Never sync `RUNTIME_ENV=dev` to production.
-Start with one API instance and require JWT verification before deploying the API.
-Follow docs/scaling.md when adding replicas.
-
-Provisioning requires a workspace and rejects an already-linked checkout. Use env sync
-and redeploy for an existing project. Keep application policy in `app/`, environment
-settings in env files, local services in Compose and production settings in `railway.json`.
-
-Before removing or renaming components in an existing deployment, inspect saved schedules
-and Studio references. Removing a declaration does not remove persisted records. Preserve
-historical sessions, notes and Company work; migrate saved references deliberately.
+Removing a declaration does not remove saved records. Before renaming or removing a
+component, check saved schedules and Studio references, and keep existing sessions, notes and
+CompanyOS work.
 
 ## Verification
 
-`./scripts/validate.sh` checks formatting, lint and types; CI uses the same command.
-Also run `git diff --check`. Keep evals in `evals/__main__.py` and `evals/cases.py`, using
-Agno's `criteria` and `expected_tool_calls`. Do not add a bundled regression suite or
-custom isolation, scorers or cleanup machinery by default.
+| Check | What it shows |
+| --- | --- |
+| `./scripts/validate.sh` and `git diff --check` | Formatting, lint and types. |
+| `./scripts/mcp_check.sh` | MCP handshake and required tools, without a model call. It checks the local stack unless `AGENTOS_URL` is exported. |
+| `python -m evals --tag smoke` | The cases tagged `smoke` in `evals/cases.py`. Spends model calls, needs PostgreSQL and saves results. |
 
-- `python -m evals --tag smoke`: runs the three application cases and spends model calls.
-  Uses the application's `.env`, database and workspace; sessions and results persist
-  for the AgentOS UI. The CLI defaults to `dev` unless configured otherwise and does not
-  start the API or scheduler. Even `--help` and `--list` require PostgreSQL because the
-  application initializes knowledge storage on import.
-- Inspect answers, tool results and judge reasons. Additional tool calls are allowed;
-  these cases do not enforce read-only execution. Use owned fixtures for mutating cases.
-- `./scripts/mcp_check.sh`: initializes MCP and checks required tools without model calls.
-  `--prompt` spends model calls. Set `MCP_CHECK_HOST=1` for the host API.
-- Verify direct engineer execution, HTTP execution, team delegation and Company Task
-  acceptance/completion separately. API startup does not establish these capabilities.
-
-Record checks and limits in `tmp/VERIFY.md`, separating static, deterministic, model,
-container and hosted results. Do not infer deployed readiness from local checks.
+A running API does not show that agents, coding agents or CompanyOS Tasks work; run them.
+Local checks do not show that a deployment works. Record what you checked in `tmp/VERIFY.md`.
+Keep evals in `evals/cases.py` with Agno's `criteria` and `expected_tool_calls`; do not add
+custom scoring or cleanup machinery.

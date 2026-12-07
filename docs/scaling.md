@@ -1,58 +1,24 @@
-# Scaling guidance
+# Run multiple AgentOS API instances
 
-## Initial deployment
+Start with one always-on API instance. PostgreSQL holds sessions, CompanyOS records, schedules, and queued work. Add a second API instance when you need to serve more work concurrently.
 
-Start with one always-running API instance, one Uvicorn worker and PostgreSQL.
-Redis is not required or included in the starter. MCP uses the framework defaults,
-and Agno generates its internal scheduler credential automatically. The API needs
-no attached disk. Local engineering state may be lost when its container is replaced;
-see [sandbox setup](harnesses.md) for optional isolation and checkpoint recovery.
+## Prepare the first instance
 
-## Optional multi-replica architecture
+1. **Share live run events and cancellation.** Use a Redis instance reachable by every API instance. Set `REDIS_URL` on the API service to its private connection URL. PostgreSQL continues to hold the durable queue.
+2. **Share the scheduler credential.** Generate a random secret once and set it as `INTERNAL_SERVICE_TOKEN` on the API service. Use the same public `AGENTOS_URL`, JWT verification keys, and database for every instance. If you set `AGENTOS_MCP_SIGNING_KEY`, share that value too.
+3. **Wire both settings into AgentOS.** Add `redis` to [pyproject.toml](../pyproject.toml) and run `./scripts/generate_requirements.sh`. In [app/main.py](../app/main.py), add `from os import environ` and use these arguments in the existing `AgentOS(...)` call. Reading the variables by name makes a missing production setting fail at startup. Local Compose can keep running without Redis.
 
-The same architecture applies across cloud providers; service provisioning,
-networking, credentials and load-balancer settings depend on the deployment target.
-Keep those details in the provider's deployment instructions and keep the shared
-deployment skill pointed at this guide.
+   ```python
+   queue=QueueConfig(durable=True, db=db, redis=environ["REDIS_URL"] if runtime_env != "dev" else None),
+   internal_service_token=environ["INTERNAL_SERVICE_TOKEN"] if runtime_env != "dev" else None,
+   ```
 
-| Component | Responsibility |
-| --- | --- |
-| PostgreSQL | Saved conversations, Company records, schedule claims and the durable execution queue |
-| AgentCore | Isolated coding agent execution outside API containers |
-| S3 | Coding agent workspace and native-session checkpoints, restored after compute replacement |
-| Redis | Shared live run events and cancellation across API instances |
-| API replicas and load balancer | Serve requests using the same database, authorization and coordination configuration |
+4. **Check the features you use.** For coding agents, point all instances at the same [AgentCore runtime and S3 checkpoints](agentcore.md). For legacy MCP clients that keep a transport session open, set `stateless=True` on the existing `MCPConfig` in [app/interfaces.py](../app/interfaces.py) if they can work without server-initiated requests or stream resumption. Clients using sessionless requests need no change.
 
-S3, AgentCore and Redis are valid additions as the platform grows. Before enabling
-multiple API instances:
+## Add the second instance
 
-1. If you use coding agents, configure [AgentCore and S3](harnesses.md#aws-agentcore-sandbox)
-   with the same repository and checkpoint bucket/prefix for the platform's replicas.
-   Platforms without coding agents do not need these sandbox resources.
-2. Install the Redis client and configure Agno's existing `QueueConfig.redis`
-   with a shared private Redis connection. Keep the durable queue in PostgreSQL.
-3. Configure a shared internal scheduler credential and consistent JWT/MCP
-   authentication across replicas. Independently generated scheduler tokens do
-   not authenticate calls routed to another instance.
-4. Choose MCP transport settings for the clients you support. Modern requests
-   are sessionless; legacy transport sessions need affinity or explicit stateless
-   mode, which gives up their back-channel requests and transport resumability.
-5. Keep queue timing/retry settings consistent and size database connections for
-   the workload. Use always-running instances for scheduler and queue workers.
+Deploy those changes with one instance first. Check that a scheduled run completes and that PostgreSQL has room for another instance’s connections. Then set the API replica count to two in your deployment configuration. [Deployment instructions](../.agents/skills/deploy-platform/SKILL.md)
 
-Sticky sessions alone cannot share run events or cancellation: a request may
-reach instance A while a queue worker on B executes it. Redis supplies that shared
-coordination in the current Agno implementation. PostgreSQL supplies queue durability
-and worker-lease recovery; S3 supplies last-checkpoint coding agent recovery. These
-solve different parts of failure handling. Retrying a run can repeat external
-side effects, and checkpoints do not restore live processes or unsaved changes.
+Through the public AgentOS URL, start a run, reconnect to its stream, and cancel it. Use the API logs for each instance to confirm one instance executed the run and another handled the cancellation. Also continue a saved conversation and open a file it generated.
 
-## Verify before increasing replicas
-
-Test through different instances and the provider's public endpoint: submit,
-stream, reconnect and cancel a run; continue a saved conversation; verify access
-controls, MCP clients and scheduled work. Replace an API instance and sandbox,
-then verify the expected queue and checkpoint recovery. Check generated-file and
-upload delivery separately: S3 checkpoints are not general artifact hosting.
-
-The starter does not provision or enable this optional architecture automatically.
+When an instance is replaced, waiting jobs stay in PostgreSQL. Check the status of any run that was already executing before retrying it, especially if it could have sent a message or pushed a commit. A coding sandbox recovers files and session state from its last saved checkpoint.

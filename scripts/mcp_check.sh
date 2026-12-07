@@ -2,7 +2,7 @@
 
 ############################################################################
 #
-#    Agno MCP Smoke Check
+#    MCP Smoke Check
 #
 #    Checks the handshake and required tools. Additional tools are welcome.
 #    Model calls happen only when --prompt is supplied.
@@ -46,6 +46,10 @@ runner+=(agentos-api python -u)
 if [[ "${MCP_CHECK_HOST:-0}" == 1 ]]; then
     runner=(uv run --no-project --env-file .env --with-requirements requirements.txt python -u)
 fi
+# A sandbox has no Docker and no room for a second environment; its image holds the client's packages.
+if [[ -f /etc/agentos-sandbox ]]; then
+    runner=(python -u)
+fi
 
 echo ""
 echo -e '\033[38;5;208m▸\033[0m \033[1mMCP Check\033[0m'
@@ -61,7 +65,7 @@ from mcp.client.streamable_http import streamable_http_client
 from mcp.types import PaginatedRequestParams
 
 REQUIRED = {
-    "os_manager", "get_agentos_config", "run_agent", "run_team", "run_workflow",
+    "super_agent", "get_agentos_config", "run_agent", "run_team", "run_workflow",
     "continue_run", "cancel_run", "get_sessions", "get_session_runs",
 }
 
@@ -113,11 +117,11 @@ async def main():
                     raise RuntimeError(f"missing required tools: {', '.join(sorted(missing))}")
                 print(f"✓ {len(names)} tools; required tools available")
                 if prompt:
-                    result = await session.call_tool("os_manager", {"message": prompt})
+                    result = await session.call_tool("super_agent", {"message": prompt})
                     answer = "\n".join(item.text for item in result.content if hasattr(item, "text"))
                     if result.is_error:
-                        raise RuntimeError(f"os_manager tool failed: {answer or 'see API logs'}")
-                    print(f"✓ OS Manager responded\n\n{answer}")
+                        raise RuntimeError(f"super_agent tool failed: {answer or 'see API logs'}")
+                    print(f"✓ Super Agent responded\n\n{answer}")
     print("\nDone.")
 
 

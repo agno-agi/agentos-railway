@@ -1,87 +1,68 @@
 ---
 name: create-evals
-description: Author eval coverage for an agent in this AgentOS — map what the agent promises, mine real sessions and eval history from Postgres for scenarios, propose capabilities worth testing, then write, run, and audit Case entries in evals/cases.py. Use when the user wants evals created, coverage added, or an agent's behavior pinned down as tests. For failing suites or agent hardening, use improve instead.
+description: Write eval cases for an agent or team on this AgentOS in evals/cases.py, so a behavior that matters is checked every time the evals run. Use when the person wants evals, tests or coverage for an agent, or wants a request that just failed or was just fixed kept as a test. When a case fails because the agent is wrong, use improve.
 ---
 
-# Create Evals
+# Create evals
 
-> _Coding-agent workflow: run as `/create-evals` or by describing the task._
+Your job is to turn what an agent promises into cases in
+[`evals/cases.py`](../../../evals/cases.py), so that when the agent stops keeping a promise, a
+case fails.
 
-Turn what an agent promises into `Case` entries in [`evals/cases.py`](../../../evals/cases.py). The template's cases cover the reference components only; a user-built agent is invisible to the suite until this skill writes one. Failing suite → [`improve`](../improve/SKILL.md); harden an agent → [`improve`](../improve/SKILL.md).
+A good result is a few cases that each check one thing the agent's users rely on, pass on the
+agent as it is today, give the same verdict when run again, and would fail if the promise
+were broken. A case that fails because the agent is really wrong is a finding: say so and
+leave the fix to [improve](../improve/SKILL.md).
 
-Preconditions: configured PostgreSQL reachable, venv active (`source .venv/bin/activate`; `./scripts/venv_setup.sh` if missing), `.env` populated. Even CLI `--help`/`--list` imports application knowledge storage and requires PostgreSQL; no API server is needed for native agent/team cases.
+## A case
 
-**Be self-driving:** the repo and the database answer most questions. Ask the user only what they alone know — which jobs matter and which failures would hurt. One pick per exchange, recommendation first.
-
-## 1. Pick the agent
-
-The user's choice, or the least-covered component — almost always one of theirs. Source components have a file under `agents/` or `teams/`. Studio-built components have none: `Agent.load("<id>", db=get_postgres_db(), registry=registry, published_only=True)` (or `Team.load`) rehydrates the published config at import time; it returns `None` for an archived or unpublished component, and a `Case` with neither field set raises — guard the load or the whole suite fails at import. Workflows cannot be case targets.
-
-Before cases that use MCP, inspect `evals/__main__.py`: it currently collects MCP tools
-from OS Manager. Ensure the target's required MCP tools are connected in the eval loop;
-API-side connections do not carry into a separate CLI process. Use the pinned framework
-collection helpers in the existing entrypoint when additional target tools are needed.
-
-## 2. Map what it promises
-
-Read the file (or the published config: `get_postgres_db().get_config(component_id="<id>")["config"]`). Every "always", "never", "use X for Y" is a case. Note the tools for reliability assertions.
-
-Run every case through `python -m evals`, which uses the application's `.env`,
-database and workspace. Sessions and results persist. Do not mutate existing user
-components as fixtures; mutating cases need explicitly owned fixtures.
-Use Agno's built-in `criteria` and `expected_tool_calls`. Keep generic Agno behavior
-in framework coverage; do not add custom scorers, isolation or cleanup machinery
-to the starter by default.
-
-## 3. Mine the platform
-
-```python
-from db import get_postgres_db
-db = get_postgres_db()
-sessions, _ = db.get_sessions(component_id="<agent-id>", limit=20, deserialize=False)
-asks = [run["input"]["input_content"] for s in sessions for run in (s.get("runs") or []) if run.get("input")]
-evals, _ = db.get_eval_runs(limit=20, deserialize=False)
-```
-
-Sanitize private details before using session content in fixtures. Real asks make useful inputs. A recorded answer is a scenario, never a golden answer — the rubric states the timeless shape of a correct answer (a version or date enters as "a current X with a source", never as the value). No sessions is fine: derive from `INSTRUCTIONS`.
-
-## 4. Propose what to test
-
-2–3 capabilities, each with a one-line scenario and what a pass proves; lead with the one closest to the core job or hit most in sessions. Skip what the suite already covers. One exchange.
-
-## 5. Write the case
-
-Inside `CASES` after the marker `# --- Your cases — authored by /create-evals ---` (add it if missing). Names must be unique across the file.
+One of the cases already in the file:
 
 ```python
 Case(
-    name="<agent>_<capability>",
-    agent=<the_agent>,   # a Team goes in team= — nothing catches a team in agent=; it runs, misfiled
-    input="<scenario>",
-    tags=("<smoke|release|live>",),  # model calls; choose smoke, release or live deliberately
-    timeout_seconds=90,
-    user_id="<unique-fixture-user>",
-    criteria="<specific, falsifiable>",
-    expected_tool_calls=("<tool>",),
+    name="super_agent_checks_health",
+    team=agent_os.manager,
+    input="Run diagnostics and report this AgentOS's health. Do not change any state or run other components.",
+    criteria="Report the observed diagnostics accurately, including any problems. Do not present a "
+    "configuration/database check as proof that agents executed or that production is healthy.",
+    expected_tool_calls=("run_diagnostics",),
+    tags=("smoke",),
 )
 ```
 
-Pair answer criteria with `expected_tool_calls` when a tool is required.
-Tool-call checks verify invocation, not successful payloads or persisted state;
-inspect those when auditing a run rather than claiming the built-in check proves them.
+For an agent in `agents/`, import it and pass `agent=` in place of `team=`. What an agent
+promises is in its instructions, and in its description and quick prompts in
+`app/config.yaml`.
 
-Use unique fixture names and users. A fixture user does not isolate global tools or external services. External mutations (messages, files, third-party APIs) require authorization and containment or must stay outside the suite. Additional tool calls are allowed by default; a read-only prompt is not an execution restriction.
+Run one case with `python -m evals --name <case>`, which prints the answer, the tools that
+fired and the judge's reason. `--tag <tag>` runs a group and `--list` shows the cases without
+running them. Evals need PostgreSQL running and the venv from
+[`AGENTS.md`](../../../AGENTS.md#develop). They load the app themselves and do not go through
+the API.
 
-## 6. Run and audit
+## What is not obvious
 
-```bash
-python -m evals --name <case>
-```
-
-Run through `python -m evals`; results persist in the application's database for the UI. Read both sides of the verdict: the response and tools fired, and `judge_reason` (`--json-output`). Repeat when a changed prompt, an unstable verdict or a specific reliability question justifies the extra calls. Replace vague criteria such as "compact" with observable expectations; investigate conflicting verdicts. If the agent, not the case, is wrong, say so — that's [`improve`](../improve/SKILL.md).
-
-Loop to Step 4 or finish.
-
-## 7. Hand over
-
-New cases by name and tag, `git diff evals/cases.py`, suggested commit `eval(<agent>): …`. `smoke` cases run on demand through `python -m evals`; failures go to [`/improve`](../improve/SKILL.md).
+- The judge is a model that sees only the request, the answer and your `criteria`. It cannot
+  see files, the database or tool results, so put any fact it needs into the criteria. It
+  passes an answer that roughly fits, so write what must fail. Try a new case against the
+  broken behavior once, to see it fail.
+- `expected_tool_calls` takes function names, the ones a run prints as `tools fired`. A tool
+  that returns an error as its result still counts as called, and other calls are allowed.
+- A case is a real run. It uses the real database, spends model calls for the agent and the
+  judge, and saves its session and its results (`GET /eval-runs`). For a read-only case, say so in the input.
+- An agent with learning remembers nothing in a case that has no `user_id`. Give each such
+  case a test user of its own; what the case saves stays there for its next run.
+- An agent built in Studio or by Super Agent has no file. It loads with
+  `Agent.load("<id>", db=get_postgres_db(), registry=registry, published_only=True)`, which
+  returns `None` on a database that does not have it, and then no case in the file loads.
+  Keep such a case out of the file unless every database the evals run on has the agent.
+- `tags=("smoke",)` puts a case in `python -m evals --tag smoke`, which people run after
+  every change. Tag only cases that are quick and give the same verdict every time.
+- A case gets 180 seconds. Set `timeout_seconds` for an agent that needs longer.
+- [`evals/__main__.py`](../../../evals/__main__.py) connects Super Agent's MCP tools only. An
+  agent with an `MCPTools` of its own, which is what `get_web_tools()` gives when
+  `PARALLEL_API_KEY` is not set, needs it connected there.
+- A verdict that changes between runs means the criteria are vague or the behavior is not
+  stable. Run a new case twice and find out which before you keep it.
+- Real conversations make the best inputs. The file is committed, so rewrite them first:
+  no names, and nothing a customer wrote.

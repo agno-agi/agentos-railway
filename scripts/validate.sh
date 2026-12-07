@@ -2,7 +2,7 @@
 
 ############################################################################
 #
-#    Agno Workspace Validator
+#    Codebase Validator
 #
 #    Usage: ./scripts/validate.sh
 #
@@ -20,9 +20,9 @@ DIM='\033[2m'
 BOLD='\033[1m'
 NC='\033[0m'
 
-if [[ -z "${VIRTUAL_ENV:-}" ]]; then
-  echo -e "${RED}Warning:${NC} no virtualenv active. Run: ${BOLD}source .venv/bin/activate${NC}"
-  echo ""
+if ! command -v ruff &> /dev/null || ! command -v mypy &> /dev/null; then
+  echo -e "${RED}ruff or mypy not found.${NC} Run: ${BOLD}source .venv/bin/activate${NC}"
+  exit 1
 fi
 
 echo ""
