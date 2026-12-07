@@ -17,3 +17,5 @@ manifest:
       - "Help me understand this repository."
       - "Find one outdated line in the README and fix it."
       - "Review the codebase. If you find something worth improving, recommend one change. If everything looks good, say so."
+  pr-to-merge-ready:
+    description: "Gets a pull request to merge-ready: two coding agents review and fix in a sandbox."

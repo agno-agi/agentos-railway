@@ -45,6 +45,7 @@ Read the matching skill in `.agents/skills/` before starting; `.claude/skills` l
 | `app/interfaces.py` | MCP tools and optional Slack. Production MCP sign-in is configured in `app/main.py`. |
 | `app/sandbox.py` | Sandbox switch, provider, ready repositories and checkpoints. |
 | `agents/` | Agents declared in code, including the Claude and Codex coding agents. |
+| `workflows/` | Workflows declared in code. `merge_ready.py` is "PR to merge-ready", registered only when both coding agents are enabled and sandboxed. Files here do not reload when saved: run `docker compose restart agentos-api`. |
 | `db/` | The shared PostgreSQL database and knowledge creation. |
 | `evals/` | Eval cases and the CLI entrypoint. |
 | `scripts/` | Setup, validation and the AWS sandbox helper. |
