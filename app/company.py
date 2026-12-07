@@ -41,14 +41,6 @@ goals = [
         sources=[
             Source(type="website", reference=UPSTREAM_PIN),
             Source(type="git", reference=str(ROOT / "pyproject.toml")),
-            # Remove this trial Source when Agno is pinned to a published version.
-            Source(
-                type="website",
-                reference=(
-                    "https://raw.githubusercontent.com/agno-agi/agno/"
-                    "ec49f49b68c8d1426d81394431e21bb56f544198/libs/agno/pyproject.toml"
-                ),
-            ),
         ],
         routines=[
             # This routine runs on Agno's default routine executor: `miniagent`.
