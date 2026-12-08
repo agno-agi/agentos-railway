@@ -4,7 +4,7 @@ manifest:
     quick_prompts:
       - "What needs my attention?"
       - "Help me set my first Goal. Ask me what I want to achieve."
-      - "Build a context agent called Dot. As the team shares things over time, have Dot organize them into notes and help us connect the dots."
+      - "Build an agent called Context. Give it a filesystem and web search. The team will share notes and messages with you. Keep track of what we're working on, what we've decided and why, and what's still open. Store all your notes in the context/ folder and organize them there as you see fit. When something changes, update the relevant note and keep a reference to where the update came from."
   claude-1:
     description: "Claude Code."
     quick_prompts:

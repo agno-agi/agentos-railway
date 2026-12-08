@@ -15,31 +15,36 @@ answer does.
 
 1. **Docker.** `docker info` must succeed. Start Docker if it is installed; give install
    steps if it is not.
-2. **The key.** If `.env` is missing, `cp example.env .env`; the copy holds a placeholder,
-   `sk-***`. It needs a real `OPENAI_API_KEY`, and the key must never appear on screen. If it
-   is exported in the person's shell, write it into `.env` from there without printing it.
-   Otherwise open `.env` in their editor (`code .env`, `cursor .env`, or `open -t .env` on a
-   Mac) and ask them to paste it. A terminal editor opened from your shell hangs the session.
-3. **Start.** If `http://localhost:8000/health` already answers, check which checkout is serving it.
-   From the repository root, run `docker compose ps agentos-api`. Check that it publishes
-   host port 8000, then inspect its source mount:
+   From the repository root, copy `example.env` to `.env` if `.env` is missing.
+
+   If `http://localhost:8000/health` already answers, run `docker compose ps agentos-api`.
+   Check that it publishes host port 8000 and that its source mount matches this checkout:
 
    ```sh
    docker inspect --format '{{range .Mounts}}{{if eq .Destination "/app"}}{{.Source}}{{end}}{{end}}' "$(docker compose ps -q agentos-api)"
    pwd -P
    ```
 
-   Reuse the running API if both paths identify this checkout. If another checkout or process
-   owns the port, tell the person which one and let them choose before sending a request.
-   If the port is free, run `docker compose up -d --build`, then wait for `/health`. The first build takes a
-   few minutes. If Docker says port 8000 or 5432 is taken, or that
-   the name `agentos-api` or `agentos-db` is in use, something else on this computer holds
-   it, often another checkout of this template. Find out what and let the person choose what
-   to stop. For anything else, read `docker compose logs agentos-api`.
-4. **A first answer.** Send Super Agent (`/teams/superagent/runs`) a greeting with the
-   command in [`AGENTS.md`](../../../AGENTS.md#develop). A `status` of `ERROR` with a message
-   about the API key means the key in `.env` is wrong. After a change to `.env`, run
-   `docker compose up -d agentos-api`; a restart does not read the file again.
+   Reuse the API if the paths match. If another checkout or process owns the port, tell the
+   person which one and let them choose what to do before continuing.
+2. **Build and configure the key.** For a fresh start, launch `docker compose build` in the
+   background and keep its job handle so you can check whether it succeeds. While it runs,
+   check `OPENAI_API_KEY` in `.env` without displaying it. Keep an existing key. If it is
+   missing, blank, or still `sk-***`, copy the exported shell key into `.env` if available,
+   without printing it.
+   Otherwise open `.env` in their editor (`code .env`, `cursor .env`, or `open -t .env` on a
+   Mac) and ask them to paste the key there and save. If reusing a running API, skip the
+   build and do the same key check.
+3. **Start.** Once the build succeeds and the key is saved, run `docker compose up -d`
+   and wait for `/health`. If the build fails, read its output and fix the error before
+   starting. For a running API from this checkout, run `docker compose up -d agentos-api`
+   if `.env` changed, so the container picks up the key.
+   If Docker reports a port or container name conflict, identify what owns it and let
+   the person choose what to stop. For other startup failures, read `docker compose logs agentos-api`.
+4. **A first answer.** Send a greeting to Super Agent at `/teams/superagent/runs` using
+   the run command in [`AGENTS.md`](../../../AGENTS.md#develop). Check that the run succeeds
+   and contains a reply. If it reports an invalid key, have the person correct `.env`,
+   run `docker compose up -d agentos-api`, and retry the greeting.
 5. **The UI.** Give the person this, and do not wait for them to finish:
 
    | Setting | Value |
@@ -62,8 +67,7 @@ Offer these. If the person has already asked for one, go on to it.
   test user would not be theirs to change. It is saved in this platform's database. For one
   kept as a file in this repository, use [create-agent](../create-agent/SKILL.md).
 - **Their own repository.** `origin` still points at the public template.
-  [Make this codebase yours](../../../README.md#make-this-codebase-yours) in the README has
-  the three commands.
+  [Make this codebase yours](../../../README.md#make-this-codebase-yours) in the README covers the first push.
 - **Coding agents.** Claude Code and Codex, each in a sandbox of its own:
   [setup-coding-agents](../setup-coding-agents/SKILL.md).
 - **Production.** [deploy-platform](../deploy-platform/SKILL.md).
