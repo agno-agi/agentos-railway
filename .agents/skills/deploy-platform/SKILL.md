@@ -16,6 +16,21 @@ from Super Agent. Say which of these you checked yourself and which the person t
 
 ## 1. Prepare
 
+Deploy from a GitHub repository the person owns. Use a private repository unless they
+want it public. If `origin` points to the template, rename it to `upstream` and set
+`origin` to their repository.
+
+For the first push, confirm `git ls-remote origin` succeeds and returns no refs. Review
+`git status` and commit the files the person wants to deploy. Keep `.env` and credentials
+out of Git. Follow [Make this codebase yours](../../../README.md#make-this-codebase-yours)
+to keep the original branch locally and create a fresh `main` with the same files.
+Skip the branch rename if there is no local `main`. On a retry, reuse the initial
+commit you already prepared. Verify `git rev-list --count main` returns `1`, then
+run `git push -u origin main`.
+
+If the remote already has commits, use its existing deployment branch and history.
+Never force-push during deployment.
+
 - Check the required tools and the authenticated provider account. Interactive
   logins belong in the user's terminal.
 - Confirm the intended workspace, account, project, region, or cluster context
@@ -80,10 +95,10 @@ connected with a shared secret will need to reconnect and sign in.
 
 - `/health` answers and `/docs` loads.
 - `/agents` with no token is refused.
-- The AgentOS UI connects and Super Agent answers the person. With sign-in on, a new person
-  has the `member` role, which runs agents but not Super Agent; Super Agent needs the
-  `platform` role. Give it to the people who should have it in the AgentOS UI's user
-  management, or through the `/authz` API.
+- The AgentOS UI connects and Super Agent answers the person. New users get the `platform`
+  role by default and can use Super Agent. Before onboarding external users, set
+  `default_role` to `member` in [app/auth.py](../../../app/auth.py) and redeploy.
+  Grant `platform` access as needed in the AgentOS UI or through the `/authz` API.
 - With MCP set up: a POST to `/mcp` with no token is refused and the person's client
   connects. A plain `GET /mcp` shows nothing either way.
 

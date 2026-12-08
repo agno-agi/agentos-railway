@@ -132,7 +132,7 @@ def upload(service: str, values: dict[str, str]) -> None:
             ) from error
 
 
-def provision(path: Path, workspace: str | None) -> int:
+def provision(path: Path, workspace: str | None, project_name: str = "agent-platform") -> int:
     values = read_env(path)
     validate_env(values, require_auth=False)
     if not workspace:
@@ -162,7 +162,7 @@ def provision(path: Path, workspace: str | None) -> int:
     save_env(path, managed)
     print("Creating billed Railway resources. Teardown: ./scripts/railway/down.sh", flush=True)
     try:
-        railway("init", "--name", "agentos-railway", "--workspace", workspace)
+        railway("init", "--name", project_name, "--workspace", workspace)
         railway("add", "--service", DATABASE, "--image", "agnohq/pgvector:18")
         upload(
             DATABASE,
@@ -256,6 +256,7 @@ def main() -> int:
         command = commands.add_parser(name)
         command.add_argument("env_file", nargs="?", type=Path, default=ROOT / ".env.production")
         if name == "up":
+            command.add_argument("--project-name", default=os.getenv("RAILWAY_PROJECT_NAME") or "agent-platform")
             command.add_argument("--workspace", default=os.getenv("RAILWAY_WORKSPACE"))
         else:
             command.add_argument("--no-deploy", action="store_true")
@@ -264,7 +265,7 @@ def main() -> int:
     args = parser.parse_args()
     try:
         if args.command == "up":
-            return provision(args.env_file.resolve(), args.workspace)
+            return provision(args.env_file.resolve(), args.workspace, args.project_name)
         if args.command == "env-sync":
             sync_env(args.env_file.resolve(), args.no_deploy)
         elif args.command == "redeploy":
