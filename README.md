@@ -56,6 +56,7 @@ Ask your coding agent to follow
 You’ll need Railway CLI 5.49.0 or newer (`railway login`) and the project venv from
 `./scripts/setup_venv.sh`.
 
+New projects are named `agent-platform`. Pass `--project-name NAME` to choose another name.
 Select the intended workspace with `--workspace` or `RAILWAY_WORKSPACE`. The scripts
 provision an API service and PostgreSQL, and link this checkout to the project.
 Use sync/redeploy for an already-linked project; do not provision another one.
@@ -131,15 +132,18 @@ python -m evals --tag smoke
 
 ## Make this codebase yours
 
-Create an empty private repository on GitHub, then push this one to it:
+Create an empty private repository on GitHub and use the commands below to commit and
+push your changes. Your new repository will start with one commit containing those files.
 
 ```sh
 git remote rename origin upstream
 git remote add origin https://github.com/YOUR-ORG/YOUR-REPO.git
-git push -u origin HEAD
+git branch -m main template-main
+git checkout --orphan main HEAD
+# Use git add <path> for any new or modified files you want to include.
+git commit -m "Initialize agent platform"
+test "$(git rev-list --count main)" = 1 && git push -u origin main
 ```
-
-Your code now lives in your repository. The template stays available as `upstream`, so you can pull its updates later.
 
 ## Learn more
 
