@@ -27,16 +27,20 @@ Use a dedicated sign-in for each coding agent. A configured plan credential take
 | Codex with ChatGPT | Create a dedicated login using the commands below and save its JSON as `CODEX_1_AUTH_JSON`. This sign-in handles one run at a time. |
 | Codex with a ChatGPT Enterprise access token | If your workspace issues Codex access tokens, set `CODEX_1_ACCESS_TOKEN` and leave `CODEX_1_AUTH_JSON` unset. |
 
-For the ChatGPT login, run these commands on a computer with the Codex CLI, a browser, and `jq`. A separate directory keeps the agent's rotating credentials apart from your personal login.
+For the ChatGPT login, run these commands on a computer with the Codex CLI and a browser. A separate directory keeps the agent's rotating credentials apart from your personal login.
 
 ```sh
 codex_login_dir=$(mktemp -d) &&
-  printf 'cli_auth_credentials_store = "file"\n' > "$codex_login_dir/config.toml" &&
-  CODEX_HOME="$codex_login_dir" codex login &&
-  jq -ce . "$codex_login_dir/auth.json" > "$codex_login_dir/sign-in.json"
+  CODEX_HOME="$codex_login_dir" codex login -c 'cli_auth_credentials_store="file"'
 ```
 
-Open `sign-in.json` in your editor and copy its single line into the secret setting. In a local `.env`, wrap the JSON in single quotes. Once you've saved it, delete the temporary login directory. AgentOS keeps the refreshed credential encrypted in PostgreSQL. After changing `.env`, run `docker compose up -d agentos-api` to load it.
+After signing in, copy the JSON from `$codex_login_dir/auth.json` into the `CODEX_1_AUTH_JSON` secret. On macOS, you can use `jq` to copy it as a single line:
+
+```sh
+jq -c . "$codex_login_dir/auth.json" | pbcopy
+```
+
+In a local `.env`, wrap the JSON in single quotes. Once you've saved it, delete the temporary login directory. AgentOS keeps the refreshed credential encrypted in PostgreSQL. After changing `.env`, run `docker compose up -d agentos-api` to load it.
 
 ## Publish changes to GitHub
 
