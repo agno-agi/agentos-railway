@@ -1,6 +1,6 @@
 ---
 name: create-agent
-description: Add a new agent to this AgentOS as a Python file in agents/, register it and show it answering a real request on the running platform. Use when the person asks you to build, create or add an agent. To change an agent that already exists use extend-agent.
+description: Add a new agent to this AgentOS as a Python file in agents/, register it and show it answering a real request on the running platform. Use when the person asks you to build, create or add an agent.
 ---
 
 # Create an agent
@@ -61,8 +61,8 @@ meeting_notes = Agent(
 - It has no tools because it needs none. To search and read the web, import `get_web_tools`
   from `app.registry` and pass `tools=[*get_web_tools()]`. With no key it works for light
   use; set `PARALLEL_API_KEY` for real use, because without it the tools go through a shared
-  endpoint that rate-limits. Memory of each user, documents, notes and MCP servers are in the
-  table in [extend-agent](../extend-agent/SKILL.md). Say in the instructions what the agent
+  endpoint that rate-limits. For shared learning, knowledge and notes, see
+  [Agents and storage](../../../AGENTS.md#agents-and-storage). Say in the instructions what the agent
   does when a tool fails.
 
 ## Register it

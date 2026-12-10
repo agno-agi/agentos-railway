@@ -15,7 +15,7 @@ UPSTREAM = "https://github.com/agno-agi/agentos-railway"
 UPSTREAM_PIN = "https://raw.githubusercontent.com/agno-agi/agentos-railway/main/pyproject.toml"
 
 
-# Declared Routine instructions sync on deploy. Edits made in AgentOS are preserved on conflict.
+# Set sync_on_deploy=True to apply edits from this file the next time you deploy.
 MAINTENANCE = f"""\
 Check whether the upstream template for this AgentOS is on a newer Agno version.
 
@@ -54,6 +54,6 @@ goals = [
                 name="agentos-maintenance",
             ),
         ],
-        sync_on_deploy=True,
+        # sync_on_deploy=True,
     ),
 ]

@@ -1,8 +1,23 @@
 """Reach Super Agent through MCP and, when configured, Slack."""
 
+from collections.abc import Callable
 from os import getenv
 
 from agno.os import AgentOS, MCPConfig
+from agno.tools.slack import SlackTools
+
+
+def _slack_bot_token() -> str | None:
+    # Both the interface and the tools turn on together.
+    return getenv("SLACK_BOT_TOKEN") if getenv("SLACK_SIGNING_SECRET") else None
+
+
+def get_slack_tools() -> list[Callable[..., str]]:
+    token = _slack_bot_token()
+    if not token:
+        return []
+    slack = SlackTools(token=token)
+    return [slack.get_channel_history, slack.get_thread, slack.send_message, slack.send_message_thread]
 
 
 def attach_interfaces(agent_os: AgentOS) -> None:
@@ -20,8 +35,8 @@ def attach_interfaces(agent_os: AgentOS) -> None:
         ],
         default_tools=True,
     )
-    token, secret = getenv("SLACK_BOT_TOKEN"), getenv("SLACK_SIGNING_SECRET")
-    if token and secret:
+    token = _slack_bot_token()
+    if token:
         from agno.os.interfaces.slack import Slack
 
         agent_os.interfaces.append(
@@ -29,9 +44,9 @@ def attach_interfaces(agent_os: AgentOS) -> None:
                 team=manager,
                 token=token,
                 streaming=True,
-                signing_secret=secret,
                 authorize_senders=True,
                 resolve_user_identity=True,
+                reply_to_thread_after_mention=True,
                 loading_text="Pulling the thread...",
             )
         )

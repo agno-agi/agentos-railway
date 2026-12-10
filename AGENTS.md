@@ -28,7 +28,6 @@ Read the matching skill in `.agents/skills/` before starting; `.claude/skills` l
 | Set the platform up locally | [setup-platform](.agents/skills/setup-platform/SKILL.md) |
 | Turn on coding agents and their sandboxes | [setup-coding-agents](.agents/skills/setup-coding-agents/SKILL.md) |
 | Add an agent | [create-agent](.agents/skills/create-agent/SKILL.md) |
-| Make a named change to an agent, or add something Studio can use | [extend-agent](.agents/skills/extend-agent/SKILL.md) |
 | Write eval cases | [create-evals](.agents/skills/create-evals/SKILL.md) |
 | Find where an agent lets its users down and fix the cause | [improve](.agents/skills/improve/SKILL.md) |
 | Deploy to Railway or change what is deployed | [deploy-platform](.agents/skills/deploy-platform/SKILL.md) |
@@ -37,7 +36,7 @@ Read the matching skill in `.agents/skills/` before starting; `.claude/skills` l
 
 | Path | What it holds |
 | --- | --- |
-| `app/main.py` | The AgentOS: database, Super Agent, CompanyOS, queue and registered agents. Super Agent's own tools are listed there: web search, and `GithubTools(read_only=True)` when a GitHub token is set; keep it read-only. |
+| `app/main.py` | The AgentOS: database, Super Agent, CompanyOS, queue and registered agents. Super Agent's own tools are listed there: web search, Slack tools when the Slack interface is configured, and read-only GitHub access when a token is set. |
 | `app/company.py` | Goal, Source and Routine declarations. |
 | `app/config.yaml` | Descriptions and quick prompts shown in the UI. |
 | `app/registry.py` | What Super Agent and Studio can give the agents they build: web search, GitHub reading, creating HTML, CSV, PDF and text files, shared knowledge, learning and notes. |
@@ -123,9 +122,9 @@ any required migrations there, and verify that the existing Goal is still readab
   version pinned in this repository's `pyproject.toml` with the one the template pins and, when
   the template's is newer, proposes one Task, "Upgrade to Agno X". It proposes nothing else and
   accepts nothing.
-- Goals with `sync_on_deploy=True` reconcile their declared name, objective, Sources and
-  Routines at startup. Deploy once with the existing declarations to establish a baseline.
-  Later deploys preserve conflicting edits, paused Routines, and Sources added through chat.
+- The declarations defined in code seed missing Goals and Routines on startup. Saved Goal objectives, Routine
+  instructions and schedules keep their edits across deploys. To opt a Goal back into
+  deployment sync, uncomment its `sync_on_deploy=True` line in `app/company.py`.
 - Leave Routine executors unset to use Agno's default. Explicit executors must be registered
   agents, teams or workflows.
 - Assign sandboxed coding Tasks explicitly to `claude-1` or `codex-1`.
