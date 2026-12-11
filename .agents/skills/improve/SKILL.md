@@ -1,6 +1,6 @@
 ---
 name: improve
-description: Improve an agent or team on this AgentOS by finding where it lets its users down, fixing the cause and showing the fix works. Use when the person wants an agent to be better or more reliable, when an answer or an eval went wrong and the cause is not known, or when they ask to look at real sessions and traces from their deployed platform. For a change they have already named use extend-agent. For eval cases alone use create-evals.
+description: Improve an agent or team on this AgentOS by finding where it lets its users down, fixing the cause and showing the fix works. Use when the person wants an agent to be better or more reliable, when an answer or an eval went wrong and the cause is not known, or when they ask to look at real sessions and traces from their deployed platform. For eval cases alone use create-evals.
 ---
 
 # Improve
@@ -58,8 +58,7 @@ that failed. Three are not, and changing the agent for them makes it worse:
   it comes from. An instruction added here to cancel out what Agno does is a workaround:
   offer it, and add it only if they ask.
 
-The table in [extend-agent](../extend-agent/SKILL.md) says where each thing is changed,
-including agents that have no file. Make the change as small as the cause, and stop when the
+Make the change as small as the cause, and stop when the
 next change would only make one request pass. A request that failed and now passes is worth
 keeping: offer to add it with [create-evals](../create-evals/SKILL.md).
 

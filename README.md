@@ -91,7 +91,7 @@ On an existing 3.2 database, back up your data and run `POST /databases/all/migr
 
 ## Connect Slack
 
-Follow the [Slack interface setup](https://docs.agno.com/agent-platform/connect-slack). Set `SLACK_BOT_TOKEN`, `SLACK_SIGNING_SECRET` and `AGENTOS_PROACTIVE_CHANNEL`.
+Follow the [Slack interface setup](https://docs.agno.com/agent-platform/connect-slack). Set `SLACK_BOT_TOKEN` and `SLACK_SIGNING_SECRET`. To receive proactive updates, set `AGENTOS_PROACTIVE_CHANNEL`.
 
 ## Skills
 
@@ -102,7 +102,6 @@ This codebase comes with skills that teach your coding agent how to work on your
 | Set up the platform | [/setup-platform](.agents/skills/setup-platform/SKILL.md) |
 | Turn on coding agents | [/setup-coding-agents](.agents/skills/setup-coding-agents/SKILL.md) |
 | Build a new agent | [/create-agent](.agents/skills/create-agent/SKILL.md) |
-| Change an agent: new tools, new behavior or a bug fix | [/extend-agent](.agents/skills/extend-agent/SKILL.md) |
 | Write evals to test an agent | [/create-evals](.agents/skills/create-evals/SKILL.md) |
 | Find out why an agent falls short and fix it | [/improve](.agents/skills/improve/SKILL.md) |
 | Deploy to Railway | [/deploy-platform](.agents/skills/deploy-platform/SKILL.md) |
