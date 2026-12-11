@@ -24,9 +24,8 @@ version ordering (PEP 440). For a Git pin, use the package version only if a con
 Source provides Agno's manifest at that exact commit. Record the date, both pins and the
 evidence in status.md. Stop if either version is unknown or the upstream version is equal or older.
 
-For a newer release, propose one Task titled "Upgrade to Agno <target-version>". Call
-intake_goal_source with the upstream template Source, its evidence link and content hash.
-Always use proposal_key="upgrade-agno-<target-version>" for that release, including on later scans.
+For a newer release, propose one Task titled "Upgrade to Agno <target-version>" using the
+upstream template as evidence. Reuse proposal_key="upgrade-agno-<target-version>" on later scans.
 
 In the Task brief, ask a coding agent to compare {UPSTREAM} with this deployment,
 apply the relevant updates and open a PR against this deployment's repository and branch.
@@ -50,6 +49,7 @@ goals = [
                 service_account=routine_worker,
                 # Mondays at 9am UTC.
                 cron="0 9 * * 1",
+                skills=["scan-sources", "propose-task"],
                 instructions=MAINTENANCE,
                 name="agentos-maintenance",
             ),

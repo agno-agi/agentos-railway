@@ -98,7 +98,7 @@ Dependencies are declared in `pyproject.toml`. After changing them, run
 ## Upgrading Agno
 
 Update the Agno pin in `pyproject.toml`, regenerate `requirements.txt` with
-`./scripts/generate_requirements.sh agno`, and run `./scripts/validate.sh` with the new version.
+`./scripts/generate_requirements.sh upgrade`, and run `./scripts/validate.sh` with the new version.
 Start the upgraded app against a disposable database initialized by the previous version, apply
 any required migrations there, and verify that the existing Goal is still readable.
 
@@ -118,10 +118,9 @@ any required migrations there, and verify that the existing Goal is still readab
 ## CompanyOS
 
 - `app/company.py` declares the `AgentOS maintenance` Goal (id `this-agentos`) and its
-  `agentos-maintenance` Routine: Mondays at 09:00 UTC, enabled by default. It compares the Agno
-  version pinned in this repository's `pyproject.toml` with the one the template pins and, when
-  the template's is newer, proposes one Task, "Upgrade to Agno X". It proposes nothing else and
-  accepts nothing.
+  `agentos-maintenance` Routine: Mondays at 09:00 UTC, enabled by default. It uses
+  `scan-sources` and `propose-task` to compare the local and upstream Agno pins. If the
+  template is newer, it proposes one Task, "Upgrade to Agno X". It accepts nothing.
 - The declarations defined in code seed missing Goals and Routines on startup. Saved Goal objectives, Routine
   instructions and schedules keep their edits across deploys. To opt a Goal back into
   deployment sync, uncomment its `sync_on_deploy=True` line in `app/company.py`.
