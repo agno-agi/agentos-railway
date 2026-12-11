@@ -15,7 +15,7 @@ from agno.os import AgentOS, AgentOSAuth, CompanyConfig, OSManager
 # from agents.coding_agents import create_codex_agent
 from app.auth import authorization, user_directory
 from app.company import goals
-from app.interfaces import attach_interfaces
+from app.interfaces import attach_interfaces, get_slack_tools
 from app.registry import get_github_tools, get_web_tools, registry, shared_knowledge, shared_learning, shared_notes
 from app.settings import super_agent_model
 from db import get_postgres_db
@@ -54,8 +54,7 @@ agent_os = AgentOS(
         # Super Agent sends proactive updates to the Slack channel set in AGENTOS_PROACTIVE_CHANNEL.
         proactive=True,
         model=super_agent_model(),
-        # The tools Super Agent can use itself: web search, and GitHub tools when a token is set.
-        tools=[*get_web_tools(), *get_github_tools()],
+        tools=[*get_web_tools(), *get_github_tools(), *get_slack_tools()],
         root=agentos_root,
         notes=shared_notes,
         learning=shared_learning,
