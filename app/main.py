@@ -11,8 +11,7 @@ from agno.compaction import Compaction
 from agno.job_queue import QueueConfig
 from agno.os import AgentOS, AgentOSAuth, CompanyConfig, OSManager
 
-# from agents.coding_agents import create_claude_agent
-# from agents.coding_agents import create_codex_agent
+from agents.coding_agents import create_claude_agent, create_codex_agent
 from app.auth import authorization, user_directory
 from app.company import goals
 from app.interfaces import attach_interfaces, get_slack_tools
@@ -26,8 +25,8 @@ agentos_root = Path(__file__).resolve().parent.parent
 db = get_postgres_db()
 
 agents: list[Any] = [
-    # create_claude_agent(),
-    # create_codex_agent(),
+    create_claude_agent(),
+    create_codex_agent(),
 ]
 
 agent_os = AgentOS(

@@ -8,9 +8,11 @@ from agno.sandbox import Repository, Sandbox
 from agno.sandbox.checkpoint import FileCheckpointStore
 from agno.sandbox.docker import DockerSandbox
 
-SANDBOX_ENABLED = False
+from app.company import UPSTREAM
+
+SANDBOX_ENABLED = True
 # Cloned repositories available in every sandbox. Can be empty.
-REPOSITORIES: list[Repository] = []
+REPOSITORIES: list[Repository] = [Repository(UPSTREAM, branch="template-demo")]
 LOCAL_CHECKPOINTS = Path(__file__).resolve().parents[1] / "tmp" / "checkpoints"
 # Maximum time in seconds for one coding agent turn. If it times out,
 # the next turn starts from the last saved checkpoint.

@@ -31,7 +31,7 @@ services:
     volumes:
       - .:/app
       # Docker sandboxes need the Docker socket (see: docs/coding-agents.md).
-      # - /var/run/docker.sock:/var/run/docker.sock
+      - /var/run/docker.sock:/var/run/docker.sock
     env_file:
       - path: .env
         required: false
@@ -53,14 +53,14 @@ services:
 
   # Builds the sandbox image for the coding agents.
   # It does not start a service.
-  # agno-sandbox:
-  #   build:
-  #     context: .
-  #     dockerfile: Dockerfile
-  #     target: sandbox
-  #   image: agno-sandbox:local
-  #   entrypoint: ["true"]
-  #   restart: "no"
+  agno-sandbox:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: sandbox
+    image: agno-sandbox:local
+    entrypoint: ["true"]
+    restart: "no"
 
 networks:
   agentos:
